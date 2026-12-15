@@ -1,0 +1,299 @@
+/* Shared look of every guided tour. A tour sets its palette through the custom properties
+   below (from its definition's theme.css); everything else is the same for all of them. */
+:root,:host{
+  --bg:#0a0612; --ink:#f3eef9; --muted:#a99fc0;
+  --brand:#6001D3; --lav:#b98bff; --rose:#ff5c8a;
+  --line:rgba(185,139,255,.2);
+  --panel:rgba(14,7,26,.72);
+  --glow:96,1,211; --warm:255,92,138; --soft:185,139,255;
+  --pad:clamp(24px,6vw,96px);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+/* .tour-root is the tour's root inside the portfolio app's shadow DOM: it plays the part of body. */
+.tour-root{position:fixed;inset:0;overflow:hidden}
+body,.tour-root{
+  background:
+    radial-gradient(1200px 800px at 70% -10%, rgba(var(--glow),.28), transparent 60%),
+    radial-gradient(900px 700px at 10% 110%, rgba(var(--soft),.14), transparent 55%),
+    var(--bg);
+  color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;
+}
+a{color:inherit}
+/* Back to the portfolio, when the tour runs inside the app. */
+.close{appearance:none;border:1px solid var(--line);background:rgba(20,10,34,.55);color:var(--ink);width:36px;height:36px;border-radius:50%;font-size:14px;cursor:pointer;position:fixed;top:16px;right:16px;z-index:12;backdrop-filter:blur(10px)}
+.close:hover{background:var(--brand);border-color:var(--brand)}
+.topbar.has-close{padding-right:72px}
+em{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;color:var(--lav)}
+:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+
+/* ---------- The corridor, and the lobby it becomes behind the intro ---------- */
+.stage3d{position:fixed;inset:0;z-index:0;isolation:isolate}
+#bg{position:fixed;inset:0;pointer-events:none}
+#css3d{position:fixed;inset:0;overflow:hidden}
+#bg{transition:filter .9s ease, transform .9s ease}
+#css3d *{pointer-events:auto}
+/* Playable tours: only the room in front takes clicks (a neighbour's wrapper can cover the centre). */
+#css3d:has(.active-room) *{pointer-events:none}
+#css3d .active-room,#css3d .active-room *{pointer-events:auto}
+#css3d .pulse{animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(var(--soft),.55)}70%{box-shadow:0 0 0 16px rgba(var(--soft),0)}100%{box-shadow:0 0 0 0 rgba(var(--soft),0)}}
+#screens{position:absolute;left:-9999px;top:-9999px}
+/* Behind the intro only the WebGL corridor shows, blurred: Chrome neither blurs nor stacks
+   the CSS3D screens correctly under a filter, so they fade out until the tour starts. */
+[data-mode="intro"] #bg{filter:blur(14px) saturate(1.1) brightness(.5);transform:scale(1.05)}
+[data-mode="intro"] #css3d{opacity:0;visibility:hidden}
+#css3d{transition:opacity .9s ease, visibility .9s}
+[data-mode="intro"] .stage3d{pointer-events:none}
+[data-mode="intro"] #css3d *{pointer-events:none}
+
+.wash{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:0;transition:opacity .6s ease}
+[data-mode="intro"] .wash{opacity:1}
+[data-chapter="company"] .wash{background:radial-gradient(900px 700px at 8% 0%, rgba(var(--glow),.42), transparent 62%),radial-gradient(700px 600px at 95% 100%, rgba(var(--soft),.10), transparent 60%),linear-gradient(90deg, rgba(10,6,18,.86), rgba(10,6,18,.55))}
+[data-chapter="built"] .wash{background:radial-gradient(1400px 520px at 50% 118%, rgba(var(--glow),.45), transparent 62%),linear-gradient(180deg, rgba(10,6,18,.88), rgba(10,6,18,.62))}
+[data-chapter="founders"] .wash{background:radial-gradient(620px 620px at 50% 52%, rgba(var(--glow),.30), transparent 65%),linear-gradient(180deg, rgba(10,6,18,.90), rgba(10,6,18,.80))}
+[data-chapter="testimonials"] .wash{background:radial-gradient(760px 640px at 22% 70%, rgba(var(--warm),.20), transparent 62%),radial-gradient(900px 700px at 80% -10%, rgba(var(--glow),.30), transparent 60%),linear-gradient(90deg, rgba(10,6,18,.70), rgba(10,6,18,.90))}
+
+#fig{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;transition:opacity .6s ease}
+/* In the tour the figure stays, centred behind the corridor: the corridor draws on a transparent canvas. */
+[data-mode="tour"] .stage3d{z-index:2}
+
+/* ---------- Chrome ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:10;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:20px var(--pad)}
+.brand{display:flex;align-items:center;gap:11px;font-family:'Playfair Display',serif;font-size:21px;text-decoration:none}
+.brand .iso{width:28px;height:28px;filter:drop-shadow(0 0 9px rgba(var(--soft),.6))}
+.iso svg{width:100%;height:100%;display:block}
+.brand b{font-style:italic}
+.tabs{display:flex;gap:6px;background:rgba(20,10,34,.55);border:1px solid var(--line);padding:6px;border-radius:40px;backdrop-filter:blur(10px)}
+.tabs a{color:var(--muted);text-decoration:none;font-size:12px;letter-spacing:.06em;padding:8px 14px;border-radius:30px;white-space:nowrap;transition:.25s}
+.tabs a b{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;color:var(--lav);margin-right:6px;font-size:13px}
+.tabs a:hover{color:var(--ink)}
+.tabs a.on{background:var(--brand);color:#fff}.tabs a.on b{color:#fff}
+.skip,.back{justify-self:end;grid-column:3;grid-row:1;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+.skip:hover,.back:hover{color:var(--ink)}
+[data-mode="tour"] .tabs,[data-mode="tour"] .skip{display:none}
+[data-mode="intro"] .back{display:none}
+
+.dock{position:fixed;z-index:10;bottom:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(20,10,34,.6);border:1px solid var(--line);padding:11px 16px;border-radius:50px;backdrop-filter:blur(12px)}
+.nav-btn{appearance:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:17px;cursor:pointer;transition:.25s;display:flex;align-items:center;justify-content:center}
+.nav-btn:hover{background:var(--brand);border-color:var(--brand)}
+.dots{display:flex;gap:8px}
+.modeseg{display:flex;background:rgba(9,6,18,.5);border:1px solid var(--line);border-radius:30px;padding:4px}
+.modeseg button{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;letter-spacing:.03em;padding:7px 13px;border-radius:30px;cursor:pointer;transition:.2s;white-space:nowrap}
+.modeseg button.on{background:var(--brand);color:#fff}
+.modeseg button:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+[data-mode="intro"] .modeseg{display:none}
+.cue{position:fixed;z-index:10;bottom:96px;left:50%;transform:translateX(-50%);font-size:12.5px;letter-spacing:.04em;color:var(--lav);background:rgba(14,8,26,.78);border:1px solid var(--line);padding:8px 16px;border-radius:30px;pointer-events:none;opacity:0;transition:opacity .3s;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.cue::before{content:"✦"}
+.cue.show{opacity:1}
+.dot{appearance:none;border:0;width:9px;height:9px;border-radius:50%;background:rgba(var(--soft),.3);cursor:pointer;transition:.25s}
+.dot.on{background:var(--lav);transform:scale(1.35)}
+.enter{position:fixed;z-index:10;right:var(--pad);bottom:34px;display:flex;align-items:center;gap:14px;background:var(--brand);color:#fff;text-decoration:none;font-size:13px;font-weight:600;letter-spacing:.06em;padding:15px 22px;border-radius:40px;box-shadow:0 0 0 1px rgba(var(--soft),.35),0 14px 44px -12px rgba(var(--glow),.95);transition:transform .2s}
+.enter:hover{transform:translateY(-2px)}
+.enter small{font-weight:400;opacity:.75;letter-spacing:.04em}
+[data-mode="tour"] .enter{display:none}
+
+.roomlabel{position:fixed;z-index:10;top:50%;left:clamp(16px,4vw,46px);transform:translateY(-50%);max-width:272px;pointer-events:none;background:var(--panel);border:1px solid var(--line);padding:20px 22px;border-radius:16px;backdrop-filter:blur(12px)}
+.roomlabel .k{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--lav)}
+.roomlabel h2{font-family:'Playfair Display',serif;font-size:clamp(26px,3.4vw,42px);line-height:1.04;margin:12px 0 13px}
+.roomlabel p{font-size:14px;font-weight:300;line-height:1.6;color:var(--muted)}
+.roomlabel .count{margin-top:16px;font-size:13px;letter-spacing:.1em;color:var(--muted)}
+.roomlabel .count b{color:var(--ink)}
+.hint{position:fixed;z-index:10;bottom:30px;right:clamp(16px,4vw,42px);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+[data-mode="intro"] .roomlabel,[data-mode="intro"] .hint{display:none}
+
+/* Inviting "back to the portfolio" pill, lower-left. Same glass as the dock;
+   hover warms to the brand. Only rendered when the tour runs inside the app
+   (opts.onExit), alongside the ✕. */
+.exit-home{position:fixed;z-index:12;left:var(--pad);bottom:26px;display:inline-flex;align-items:center;gap:9px;appearance:none;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;letter-spacing:.04em;color:var(--ink);background:rgba(20,10,34,.6);border:1px solid var(--line);padding:11px 18px 11px 15px;border-radius:40px;backdrop-filter:blur(12px);transition:background .25s,border-color .25s,color .25s}
+.exit-home span{font-size:15px;line-height:1;transition:transform .25s}
+.exit-home:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+.exit-home:hover span{transform:translateX(-3px)}
+.exit-home:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+@media (max-width:640px){
+  .exit-home{gap:0;padding:0;width:38px;height:38px;justify-content:center;border-radius:50%;font-size:0;left:12px;bottom:18px}
+  .exit-home span{font-size:15px}
+}
+
+/* In-tour language picker, stacked just above the "back" pill. Same glass; hover warms to the
+   brand. A native <select> so the OS handles the dropdown, keyboard and touch; the globe and
+   caret are decorations over it. */
+.langpick{position:fixed;z-index:12;left:var(--pad);bottom:76px;display:inline-flex;align-items:center}
+.langpick .globe{position:absolute;left:15px;width:15px;height:15px;color:var(--lav);pointer-events:none}
+.langpick .caret{position:absolute;right:15px;font-size:10px;color:var(--muted);pointer-events:none}
+.langpick select{appearance:none;-webkit-appearance:none;cursor:pointer;font:inherit;font-size:12.5px;font-weight:600;letter-spacing:.04em;color:var(--ink);background:rgba(20,10,34,.6);border:1px solid var(--line);padding:11px 36px 11px 38px;border-radius:40px;backdrop-filter:blur(12px);transition:background .25s,border-color .25s,color .25s}
+.langpick select:hover{background:var(--brand);border-color:var(--brand);color:#fff}
+.langpick:hover .globe,.langpick:hover .caret{color:#fff}
+.langpick select:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+/* The dropdown list itself follows the OS palette; keep it legible rather than dark-on-dark. */
+.langpick option{color:#1a1030;background:#f3eef9}
+@media (max-width:640px){
+  .langpick{left:12px;bottom:62px}
+  .langpick select{font-size:0;padding:0;width:38px;height:38px;border-radius:50%}
+  .langpick .globe{left:50%;transform:translateX(-50%);width:16px;height:16px}
+  .langpick .caret{display:none}
+}
+
+/* ---------- Intro: shared pieces ---------- */
+.page{position:fixed;inset:0;z-index:5;padding:118px var(--pad) 120px;overflow:auto}
+[data-mode="tour"] .page{display:none}
+.page > *{animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.k{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--lav)}
+.k span{color:var(--muted)}
+.lead{font-size:17px;font-weight:300;line-height:1.7;color:var(--muted)}
+.lead b{color:var(--ink);font-weight:500}
+.fill{display:flex;flex-direction:column;gap:10px}
+.fill i{display:block;height:9px;border-radius:9px;background:rgba(var(--soft),.17)}
+.note{margin-top:14px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.note b{color:var(--lav);font-weight:600}
+
+/* Company: the wordmark is the page */
+.ch-company{display:flex;flex-direction:column;justify-content:center;padding-bottom:140px}
+.ch-company .mark-row{display:flex;align-items:flex-end;gap:28px;margin-top:18px}
+.ch-company .word{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;font-size:clamp(160px,19vw,290px);line-height:.82;letter-spacing:-.035em}
+.ch-company .word b{font-style:italic;font-weight:500;color:var(--lav)}
+.ch-company .iso.big{width:clamp(110px,12vw,170px);height:clamp(110px,12vw,170px);margin-bottom:10px;filter:drop-shadow(0 0 40px rgba(var(--soft),.55))}
+.ch-company .under{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(32px,6vw,96px);align-items:start;border-top:1px solid var(--line);padding-top:28px;max-width:1180px}
+.ch-company h2{font-family:'Playfair Display',serif;font-weight:500;font-size:clamp(28px,2.7vw,40px);line-height:1.15}
+.ch-company dl{display:grid;grid-template-columns:repeat(3,auto);gap:0 28px;margin-top:20px}
+.ch-company dt{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted)}
+.ch-company dd{margin-top:6px;font-size:14px}
+
+/* Built: a corridor of the tour's own screens */
+.ch-built{display:flex;flex-direction:column;justify-content:center;padding-bottom:150px}
+.ch-built .head{display:flex;justify-content:space-between;align-items:flex-end;gap:48px}
+.ch-built h2{font-family:'Playfair Display',serif;font-weight:500;font-size:clamp(34px,3.6vw,54px);line-height:1.06;max-width:17ch;margin-top:16px}
+.ch-built .head .lead{max-width:34ch;text-align:right}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:56px;perspective:1600px}
+.shot{transform-style:preserve-3d}
+.shot .frame{border-radius:12px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px -30px rgba(0,0,0,.9),0 0 0 6px rgba(20,10,34,.6);background:#111}
+.thumb{position:relative;width:100%;aspect-ratio:980/680;overflow:hidden}
+.thumb > .screen{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:0;box-shadow:none;pointer-events:none}
+.shot:nth-child(1){transform:rotateY(16deg) translateZ(-40px)}
+.shot:nth-child(2){transform:rotateY(7deg)}
+.shot:nth-child(3){transform:rotateY(-7deg)}
+.shot:nth-child(4){transform:rotateY(-16deg) translateZ(-40px)}
+.shot figcaption{display:grid;grid-template-columns:34px 1fr;gap:4px 6px;margin-top:20px;padding:0 4px}
+.shot .n{grid-row:span 2;font-family:'Playfair Display',serif;font-style:italic;font-size:22px;color:var(--lav);line-height:1}
+.shot .t{font-size:14.5px;line-height:1.4}
+.shot .w{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.stack{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:34px}
+.stack li{font-size:12px;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:6px 12px;background:rgba(20,10,34,.45)}
+
+/* Founders: a conversation, split by & */
+.ch-founders{display:flex;flex-direction:column;justify-content:center;gap:64px;padding-bottom:140px}
+.ch-founders .top{text-align:center}
+.ch-founders h2{font-family:'Playfair Display',serif;font-weight:500;font-size:clamp(34px,3.4vw,50px);line-height:1.08;margin-top:14px}
+.talk{display:grid;grid-template-columns:1fr 200px 1fr;align-items:center;max-width:1120px;width:100%;margin:0 auto}
+.side h3{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;font-size:28px;margin:10px 0 22px}
+.side.me{text-align:right}
+.side.me .fill{align-items:flex-end}
+.amp{font-family:'Playfair Display',serif;font-style:italic;font-weight:400;font-size:230px;line-height:1;text-align:center;color:transparent;-webkit-text-stroke:1.5px rgba(var(--soft),.55);transform:translateY(-6px)}
+.who{font-size:10.5px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
+.out{max-width:1120px;width:100%;margin:0 auto;display:grid;grid-template-columns:240px 1fr auto;gap:32px;align-items:center;padding:24px 28px;border-radius:16px;background:linear-gradient(90deg, rgba(var(--glow),.30), rgba(var(--glow),.08));border:1px solid rgba(var(--soft),.32)}
+.out h3{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;font-size:24px}
+.out .note{margin:0}
+
+/* Testimonials: a portrait and their words */
+.ch-testimonials{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:clamp(40px,6vw,104px);align-items:center;padding-top:104px}
+.portrait{position:relative;aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:radial-gradient(120% 90% at 30% 15%, rgba(var(--warm),.42), rgba(var(--glow),.55) 55%, rgba(20,10,34,.95));border:1px solid rgba(var(--warm),.30);box-shadow:0 40px 120px -40px rgba(var(--warm),.45)}
+.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.portrait svg{position:absolute;left:50%;bottom:-2%;width:78%;transform:translateX(-50%);fill:rgba(243,238,249,.30)}
+.portrait .chip{position:absolute;top:16px;left:16px;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;padding:7px 11px;border-radius:20px;background:rgba(10,6,18,.55);border:1px solid var(--line)}
+.ch-testimonials h2{font-family:'Playfair Display',serif;font-weight:500;font-size:clamp(30px,2.8vw,42px);margin-top:14px}
+.bigq{font-family:'Playfair Display',serif;font-style:italic;font-size:200px;line-height:.5;height:84px;margin-top:40px;color:var(--rose);opacity:.9}
+.ch-testimonials blockquote{max-width:640px;margin-top:10px}
+.ch-testimonials blockquote p{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(20px,1.8vw,26px);line-height:1.45}
+.ch-testimonials blockquote .fill{gap:16px}
+.ch-testimonials blockquote .fill i{height:16px;border-radius:16px;background:rgba(243,238,249,.13)}
+.by{display:flex;justify-content:space-between;align-items:center;margin-top:40px;max-width:640px;padding-top:22px;border-top:1px solid var(--line)}
+.by b{display:block;font-weight:500;font-size:16px}
+.by small{display:block;margin-top:4px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.pager{appearance:none;border:0;background:none;color:var(--muted);font:inherit;cursor:pointer;display:flex;align-items:center;gap:14px;font-size:12px;letter-spacing:.14em}
+.pager .cur{color:var(--ink)}
+.pager .av{width:40px;height:40px;border-radius:50%;position:relative;background:radial-gradient(circle at 30% 25%, rgba(var(--soft),.5), rgba(var(--glow),.5));box-shadow:0 0 0 1px var(--line),0 0 0 3px rgba(10,6,18,.9),0 0 0 4px rgba(var(--soft),.4);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.pager .av svg{width:32px;fill:rgba(243,238,249,.5)}
+.pager .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+/* ---------- Phone ---------- */
+@media (max-width:900px){
+  .cue{top:72px;bottom:auto;white-space:normal;max-width:calc(100vw - 32px);text-align:center}
+  /* The room text used to vanish here; it now rides above the dock. */
+  .roomlabel{top:auto;bottom:104px;left:16px;right:16px;max-width:none;transform:none;padding:14px 16px}
+  .roomlabel h2{font-size:24px;margin:8px 0}
+  .roomlabel .count{display:none}
+  .hint{display:none}
+}
+@media (max-width:700px){
+  .topbar{grid-template-columns:auto 1fr;padding:18px 22px}
+  .brand span:last-child,.tabs{display:none}
+  .skip,.back{grid-column:2}
+  .page{padding:86px 22px 120px}
+  .dock{left:16px;right:16px;transform:none;bottom:16px;justify-content:space-between;height:66px;padding:0 12px}
+  [data-mode="intro"] .dock{justify-content:flex-start;padding:0 18px}
+  [data-mode="intro"] .dock .nav-btn{display:none}
+  .enter{right:26px;bottom:26px;padding:0 18px;height:46px}
+  .enter small{display:none}
+  .ch-company,.ch-built,.ch-founders{justify-content:flex-start;padding-bottom:120px}
+  .ch-company .word{font-size:120px}.ch-company .iso.big{width:70px;height:70px}
+  .ch-company .under{grid-template-columns:1fr;gap:18px}.ch-company dl{grid-template-columns:1fr;gap:14px}
+  .ch-built .head{flex-direction:column;align-items:flex-start;gap:12px}.ch-built .head .lead{text-align:left}
+  .strip{grid-template-columns:1fr 1fr;gap:18px 14px;margin-top:28px}
+  .shot:nth-child(n){transform:none}
+  .talk{grid-template-columns:1fr;gap:12px}.amp{font-size:110px}.side.me{text-align:left}.side.me .fill{align-items:flex-start}
+  .out{grid-template-columns:1fr;gap:12px}
+  .ch-testimonials{grid-template-columns:1fr;gap:26px;padding-top:86px}
+  .portrait{aspect-ratio:16/13}
+  .bigq{font-size:130px;height:52px;margin-top:22px}
+  .ch-testimonials blockquote .fill i{height:12px}
+  .by{margin-top:26px}
+}
+/* ---------- Phone held sideways (tour only) ----------
+   ~440px of height: everything that sits over the corridor shrinks to a frame around the screen.
+   The room text becomes a slim column on the left, the cue moves into the top bar, the dock is a
+   slim bar, and corridor.js (safeArea in tour.js) frames the screen in the box left between
+   them. These rules come after the narrow-width ones so a sideways phone under 900px wide gets
+   this layout, not the portrait one. */
+@media (max-height:500px) and (orientation:landscape){
+  [data-mode="tour"] .topbar{padding:10px 18px;grid-template-columns:auto 1fr auto}
+  [data-mode="tour"] .brand{font-size:16px;gap:8px}
+  [data-mode="tour"] .brand .iso{width:20px;height:20px}
+  [data-mode="tour"] .brand span:last-child{display:inline}
+  [data-mode="tour"] .back{grid-column:3;font-size:10px;letter-spacing:.16em}
+  .close{top:6px;right:10px;width:30px;height:30px;font-size:12px}
+  [data-mode="tour"] .topbar.has-close{padding-right:52px}
+  .roomlabel{top:50px;bottom:auto;left:12px;right:auto;transform:none;width:186px;max-width:186px;padding:11px 13px;border-radius:12px}
+  .roomlabel .k{font-size:9px;letter-spacing:.24em}
+  .roomlabel h2{font-size:19px;margin:6px 0 7px}
+  .roomlabel p{font-size:11px;line-height:1.45}
+  .roomlabel .count{display:block;margin-top:8px;font-size:10.5px}
+  .cue{top:11px;bottom:auto;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;padding:5px 12px;display:block;text-align:center}
+  .cue::before{margin-right:6px}
+  .dock{left:50%;right:auto;transform:translateX(-50%);bottom:8px;height:auto;gap:10px;padding:5px 8px;justify-content:center}
+  .nav-btn{width:32px;height:32px;font-size:13px}
+  .modeseg{padding:3px}
+  .modeseg button{font-size:11px;padding:5px 10px}
+  .dots{gap:6px}
+  .hint{display:none}
+}
+
+/* ---------- Phone held upright (tour only; touch screens, not a narrow desktop window) ----------
+   The 3D tour needs the width: ask to turn the phone. The intro chapters still read upright, and
+   the top bar stays usable so "← Introduction" can leave the tour. */
+.rotate{display:none}
+@media (orientation:portrait) and (max-width:700px) and (pointer:coarse){
+  [data-mode="tour"] .rotate{position:fixed;inset:0;z-index:11;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 40px;text-align:center;background:radial-gradient(120% 70% at 50% 42%,rgba(var(--glow),.32),transparent 70%),var(--bg);color:var(--ink)}
+  [data-mode="tour"] .rotate svg{width:64px;height:64px;color:var(--lav);animation:turn 2.4s ease-in-out infinite}
+  [data-mode="tour"] .rotate b{font-family:'Playfair Display',serif;font-size:30px;font-weight:500}
+  [data-mode="tour"] .rotate span{font-size:14px;font-weight:300;line-height:1.55;color:var(--muted);max-width:28ch}
+  [data-mode="tour"] .topbar{z-index:12}
+  [data-mode="tour"] .cue{display:none}
+}
+@keyframes turn{0%,20%{transform:rotate(0)}50%,70%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+
+@media (prefers-reduced-motion:reduce){
+  .rotate svg{animation:none}
+  #bg,#css3d,.wash,#fig{transition:none}
+  .page > *{animation:none}
+}

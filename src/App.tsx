@@ -6,8 +6,11 @@ import Layout from './components/Layout/Layout';
 import AboutMe from './components/AboutMe/AboutMe';
 import Projects from './components/Projects/Projects';
 import Publications from './components/Publications/Publications';
+import Tour from './components/Tour/Tour';
 
 const router = createHashRouter([
+  // A guided tour takes the whole window, outside the Layout (no sidebar).
+  { path: '/tour/:id', element: <Tour /> },
   {
     path: '/',
     element: <Layout />,

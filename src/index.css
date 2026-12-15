@@ -1,7 +1,15 @@
+/* A dark base under everything: during a route swap (Projects → tour) the UA
+   canvas would otherwise flash light grey through the tour's fade-in. */
+html {
+  background: #05080f;
+  color-scheme: dark;
+}
+
 body {
   margin: 0;
   display: flex;
   place-items: center;
   min-width: 320px;
   min-height: 100vh;
+  background: #05080f;
 }

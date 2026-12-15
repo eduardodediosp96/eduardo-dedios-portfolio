@@ -22,3 +22,21 @@ body {
   initial-value: 0deg;
   inherits: false;
 }
+/* Guided tours (components/Tour): the shadow root's host fills the window, on the tour's own
+   background so nothing flashes while its files load, and fades the tour in once it starts. */
+.tour-host {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: #0a0612;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.tour-host.ready {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-host {
+    transition: none;
+  }
+}
