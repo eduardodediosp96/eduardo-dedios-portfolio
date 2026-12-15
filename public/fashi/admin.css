@@ -1,0 +1,104 @@
+/* The Shopify admin frame and the Fashi Try-On pages (admin.js), drawn after the merchant's real
+   screens: dark admin sidebar, white page, Polaris cards, badges and tables. Sized for a 980×680
+   tour screen. */
+.scr-admin { background: #0f0f0f; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #303030; }
+.fa-sadmin { position: absolute; inset: 0; display: flex; font-size: 12.5px; }
+.fa-sadmin :where(button) { font: inherit; color: inherit; cursor: pointer; appearance: none; background: none; border: 0; padding: 0; }
+.fa-sadmin .fa-pi { width: 15px; height: 15px; flex: none; }
+
+/* sidebar */
+.fa-sa { width: 150px; flex: none; background: #0f0f0f; color: #e3e3e3; padding: 12px 8px; display: flex; flex-direction: column; gap: 1px; }
+.fa-sa-logo { height: 26px; padding: 0 6px 8px; }
+.fa-sa-logo svg { width: 22px; height: 22px; }
+.fa-sa-search { display: flex; align-items: center; gap: 7px; background: #303030; color: #b5b5b5; border-radius: 9px; padding: 6px 8px; margin-bottom: 8px; }
+.fa-sa-item, .fa-sa-app { display: flex; align-items: center; gap: 8px; padding: 5px 7px; border-radius: 8px; color: #e3e3e3; }
+.fa-sa-h { font-size: 11.5px; color: #a6a6a6; padding: 10px 7px 3px; }
+.fa-sa-app { margin-top: 2px; }
+.fa-sa-app .fa-pi { width: 13px; height: 13px; }
+.fa-sa-sub { display: block; width: 100%; text-align: left; padding: 5px 7px 5px 29px; border-radius: 8px; color: #c8c8c8 !important; }
+.fa-sa-sub.fa-on { background: #303030; color: #fff !important; font-weight: 600; }
+.fa-sa-sub:not(:disabled):not(.fa-on):hover { background: #1f1f1f; }
+.fa-sa-sub:disabled { cursor: default; }
+
+/* page */
+.fa-sm { flex: 1; background: #fff; border-radius: 12px 0 0 0; margin-top: 6px; overflow-y: auto; scrollbar-width: thin; }
+.fa-pt { position: sticky; top: 0; z-index: 2; height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #fff; border-bottom: 1px solid #f1f1f1; }
+.fa-pt-back { width: 28px; height: 28px; border: 1px solid #e3e3e3; border-radius: 50%; display: grid; place-items: center; }
+.fa-pt-app { width: 20px; height: 20px; border-radius: 5px; background: #f1f1f1; display: grid; place-items: center; color: #8a8a8a; }
+.fa-pt-app .fa-pi { width: 12px; height: 12px; }
+.fa-pt-sep { color: #b5b5b5; }
+.fa-pt b { font-weight: 600; font-size: 13px; }
+.fa-pt-primary { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: #303030 !important; color: #fff !important; font-weight: 600 !important; padding: 6px 12px !important; border-radius: 9px; box-shadow: inset 0 -1px 0 #000; }
+.fa-pt-more { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+.fa-pg { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 16px; padding: 18px 18px 28px; }
+.fa-pg-main { min-width: 0; }
+.fa-pcard { background: #fff; border-radius: 12px; padding: 14px; box-shadow: 0 0 0 1px #e8e8e8, 0 1px 2px rgba(0,0,0,.06); }
+.fa-pcard p { margin: 0; }
+.fa-pcard-hero { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+.fa-pcard-hero .fa-iso svg { width: 30px; height: 30px; display: block; }
+.fa-pcard-hero b { display: block; font-weight: 600; font-size: 13px; }
+.fa-pcard-row { display: flex; align-items: center; gap: 16px; }
+.fa-plink { color: #005bd3 !important; }
+.fa-plink:hover { text-decoration: underline; }
+.fa-ph { font-size: 13.5px; font-weight: 600; margin: 20px 0 8px; color: #303030; }
+.fa-psub { margin: -4px 0 10px; color: #616161; line-height: 1.5; }
+
+/* funnel cards */
+.fa-fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; margin-top: 12px; }
+.fa-fk { border: 1px solid #e3e3e3; border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-height: 72px; }
+.fa-fk-l { display: flex; align-items: center; gap: 5px; color: #303030; }
+.fa-fk-v { font-weight: 600; font-size: 13px; }
+.fa-ic { display: inline-flex; }
+.fa-ic-info { color: #00a0ac; } .fa-ic-success { color: #29845a; } .fa-ic-neutral { color: #303030; } .fa-ic-critical { color: #c70a24; }
+.fa-brow { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.fa-brow.fa-top { margin: 0 0 10px; }
+
+/* badges (Polaris tones) */
+.fa-pb { display: inline-flex; align-items: center; gap: 3px; height: 20px; border-radius: 7px; padding: 0 7px; font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; vertical-align: middle; }
+.fa-pb .fa-pi { width: 14px; height: 14px; margin-left: -2px; stroke-width: 1.7; }
+/* Polaris badge tones, sampled from the merchant's own screenshots. */
+.fa-pb-success { background: #abf86e; color: #175400; }
+.fa-pb-info { background: #7fe3fd; color: #015c76; }
+.fa-pb-critical { background: #ffccca; color: #711e15; }
+.fa-pb-neutral { background: #eeeeee; color: #474747; }
+
+/* tables */
+.fa-pt-t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 11.5px; }
+.fa-pt-t th { text-align: left; font-weight: 500; color: #616161; background: #f7f7f7; padding: 7px 8px; }
+.fa-pt-t th:first-child { border-radius: 8px 0 0 8px; } .fa-pt-t th:last-child { border-radius: 0 8px 8px 0; }
+.fa-pt-t { table-layout: fixed; }
+.fa-pt-t td, .fa-pt-t th { overflow: hidden; text-overflow: ellipsis; }
+.fa-pt-t td { padding: 6px 8px; border-bottom: 1px solid #f1f1f1; vertical-align: middle; white-space: nowrap; }
+.fa-pt-t td:has(.fa-pb) { overflow: visible; }
+.fa-pr img { flex: none; }
+.fa-pt-t .fa-r { text-align: right; }
+.fa-mu { color: #616161; }
+.fa-pr { display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+.fa-pr-t { overflow: hidden; text-overflow: ellipsis; }
+.fa-pr img { width: 26px; height: 26px; border-radius: 6px; object-fit: cover; border: 1px solid #ebebeb; }
+.fa-pager { display: flex; gap: 6px; padding: 8px 6px 0; }
+.fa-pager button { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; color: #303030; }
+.fa-pager button:not(:disabled):hover { background: #f1f1f1; }
+.fa-pager button:disabled { color: #cccccc; cursor: default; }
+.fa-empty { color: #616161; padding: 6px 0; }
+
+/* activity filters */
+.fa-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.fa-tb { padding: 5px 10px !important; border-radius: 9px; font-weight: 500; }
+.fa-tb:hover { background: #f1f1f1; }
+.fa-tb.fa-on { background: #161616 !important; color: #fff !important; font-weight: 600; }
+.fa-sf-l { display: block; margin-bottom: 5px; }
+.fa-sfield { display: flex; align-items: center; gap: 6px; border: 1px solid #8a8a8a; border-radius: 9px; padding: 0 9px; margin-bottom: 10px; }
+.fa-sfield input { flex: 1; border: 0; outline: 0; font: inherit; padding: 6px 0; background: none; color: #303030; }
+
+/* period aside */
+.fa-pa label { display: block; margin: 10px 0 4px; }
+.fa-pa-h { color: #616161; font-weight: 500; }
+.fa-pa-field { display: flex; align-items: center; gap: 6px; border: 1px solid #8a8a8a; border-radius: 9px; padding: 6px 8px; white-space: nowrap; font-size: 11.5px; }
+.fa-pa-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.fa-pc { background: #f3f3f3 !important; border-radius: 8px; padding: 3px 7px !important; color: #4e4e4e !important; }
+.fa-pc:hover { background: #e3e3e3 !important; }
+.fa-pc.fa-on { background: #303030 !important; color: #fff !important; }
+
+.fa-toast { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); background: #1a1a1a; color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 12.5px; box-shadow: 0 8px 24px rgba(0,0,0,.3); z-index: 5; }
+.fa-toast[hidden] { display: none; }

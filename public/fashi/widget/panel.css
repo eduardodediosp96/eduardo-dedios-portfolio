@@ -1,0 +1,1317 @@
+/* Verbatim copy of extensions/fashi-try-on/assets/panel.css (shopify-fashi). Tour adaptations live in tour-adapt.css. */
+/* Preview panel (widget shell). Opens on click: a right-side panel on desktop,
+   a bottom sheet on mobile. Colors and radius come from the panel tokens in
+   tokens.css; this file is layout only. Always in the DOM; pointer-events keep
+   it inert when closed so it never blocks the page. */
+.fashi-panel-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--fashi-panel-scrim);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  z-index: 2147483000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+
+.fashi-panel {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  /* Height follows the content, so each step is only as tall as it needs; the
+     cap keeps it inside the viewport (14px above, a larger minimum gap below),
+     and the body scrolls past that. */
+  min-height: min(var(--fashi-panel-min-height), var(--fashi-panel-available-height));
+  max-height: var(--fashi-panel-available-height);
+  width: 372px;
+  max-width: calc(100% - 28px);
+  background: var(--fashi-panel-bg);
+  color: var(--fashi-panel-fg);
+  border-radius: var(--fashi-panel-radius);
+  box-shadow: var(--fashi-panel-shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: 2147483001;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(24px);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* Pin the widget's own font on every element inside it. The panel sets a family
+   on its root, but the theme styles bare elements (h3, p, button, input, a…)
+   directly, and a direct rule beats an inherited family — so a theme's serif
+   display face leaks into headings like "Your photo. This piece. One look."
+   The class + universal selector here outranks those element selectors. */
+.fashi-panel, .fashi-panel *,
+.fashi-tryon, .fashi-tryon *,
+.fashi-bagrow, .fashi-bagrow * {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif !important;
+}
+
+/* Download + preview actions over the finished look (single and outfit alike). */
+.fashi-panel__look-actions {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.fashi-panel__gen.is-done .fashi-panel__look-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.fashi-panel__look-act {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  background: rgba(17, 17, 17, 0.78);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+.fashi-panel__look-act:hover { background: rgba(17, 17, 17, 0.95); }
+.fashi-panel__look-act:active { transform: scale(0.94); }
+.fashi-panel__look-act svg { width: 19px; height: 19px; display: block; }
+
+/* Fullscreen preview — a root sibling, so the panel's overflow/transform
+   cannot clip it. */
+.fashi-panel__zoom {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483002;
+  background: rgba(10, 10, 12, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.fashi-panel__zoom[hidden] { display: none; }
+.fashi-panel__zoom-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+.fashi-panel__zoom-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fashi-panel__zoom-close:hover { background: rgba(255, 255, 255, 0.26); }
+
+.fashi-panel-overlay.is-open,
+.fashi-panel.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.fashi-panel.is-open {
+  transform: none;
+}
+
+.fashi-panel__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 12px 18px;
+  border-bottom: 1px solid var(--fashi-panel-line);
+  flex: none;
+}
+
+.fashi-panel__title {
+  flex: 1;
+  min-width: 0;
+}
+
+.fashi-panel__title b {
+  display: block;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+
+.fashi-panel__title span {
+  display: block;
+  color: var(--fashi-panel-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fashi-panel__close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--fashi-panel-fg);
+  cursor: pointer;
+  flex: none;
+}
+
+.fashi-panel__close:hover {
+  background: var(--fashi-panel-hover);
+}
+
+/* The `hidden` attribute must win over our author `display` rules (a bare
+   [hidden]{display:none} from the UA sheet loses to any .class{display:…}), so
+   JS toggling `hidden` actually shows/hides. Scoped to the panel. */
+.fashi-panel [hidden] {
+  display: none !important;
+}
+
+.fashi-panel__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+}
+
+/* Welcome + add-photo screens (design screens 2 and 3). The minimum height
+   matches the generating view so the popup keeps one size across steps. */
+.fashi-panel__screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 500px;
+}
+
+/* Live camera stage: fills the space between the heading and the buttons; the
+   preview is mirrored selfie-style, the capture is saved true. */
+.fashi-panel__cam-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--fashi-panel-thumb-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fashi-panel__cam-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.fashi-panel__cam-canvas {
+  display: none;
+}
+
+.fashi-panel__cam-error {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--fashi-panel-muted);
+}
+
+/* My looks: header chip (entry), the sub-header with Back, the two-column
+   gallery, and the in-widget delete confirmation. */
+.fashi-panel__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--fashi-panel-line);
+  background: none;
+  border-radius: 999px;
+  padding: 4px 10px 4px 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--fashi-panel-fg);
+  cursor: pointer;
+}
+
+.fashi-panel__chip:hover {
+  border-color: var(--fashi-panel-fg);
+}
+
+.fashi-panel__subhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fashi-panel__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: none;
+  color: var(--fashi-panel-fg);
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.fashi-panel__back:hover {
+  background: var(--fashi-panel-hover);
+}
+
+.fashi-panel__subtitle {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.fashi-panel__subtitle b {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.fashi-panel__subtitle span {
+  font-size: 12.5px;
+  color: var(--fashi-panel-muted);
+}
+
+.fashi-panel__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Each look is a button that opens it in the result view; reset the theme's
+   button chrome so it reads as a card, not a control. */
+.fashi-panel__look-open {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  border-radius: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fashi-panel__look-open:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.fashi-panel__look-open img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--fashi-panel-thumb-bg);
+  display: block;
+  transition: opacity 0.15s ease;
+}
+
+.fashi-panel__look-open:hover img {
+  opacity: 0.88;
+}
+
+.fashi-panel__look-cap b {
+  display: block;
+  font-weight: 600;
+}
+
+.fashi-panel__look-cap span {
+  display: block;
+  color: var(--fashi-panel-muted);
+}
+
+.fashi-panel__empty {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fashi-panel-muted);
+}
+
+.fashi-panel__p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--fashi-panel-muted);
+}
+
+.fashi-panel__confirm {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: var(--fashi-panel-scrim, rgba(20, 20, 20, 0.28));
+}
+
+.fashi-panel__confirm-box {
+  width: 100%;
+  max-width: 320px;
+  background: var(--fashi-panel-bg);
+  color: var(--fashi-panel-fg);
+  border-radius: 14px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--fashi-panel-shadow);
+}
+
+/* Look feedback (result): the prompt and its chip answers. */
+.fashi-panel__fb {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--fashi-panel-line);
+}
+
+.fashi-panel__fb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--fashi-panel-muted);
+}
+
+.fashi-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fashi-panel__chips button {
+  border: 1px solid var(--fashi-panel-line);
+  background: none;
+  color: var(--fashi-panel-fg);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.fashi-panel__chips button:hover {
+  border-color: var(--fashi-panel-fg);
+}
+
+.fashi-panel__fb-thanks {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fashi-panel-muted);
+}
+
+/* Result actions: Share + New photo side by side. */
+.fashi-panel__btnrow {
+  display: flex;
+  gap: 8px;
+}
+
+.fashi-panel__btnrow .fashi-panel__btn {
+  flex: 1;
+}
+
+/* Complete the look: catalogue recommendations, each a try-on trigger. */
+.fashi-panel__recs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fashi-panel__recs-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.fashi-panel__rec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 1px solid var(--fashi-panel-line);
+  border-radius: 12px;
+  background: var(--fashi-panel-soft);
+  color: var(--fashi-panel-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.fashi-panel__rec:hover {
+  border-color: var(--fashi-panel-fg);
+}
+
+.fashi-panel__rec img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: var(--fashi-panel-thumb-bg);
+  display: block;
+}
+
+.fashi-panel__rec-info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 8px 8px;
+}
+
+.fashi-panel__rec-info b {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fashi-panel__rec-info span {
+  font-size: 11.5px;
+  color: var(--fashi-panel-muted);
+}
+
+.fashi-panel__rec-try {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--fashi-panel-accent);
+}
+
+.fashi-panel__h {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.fashi-panel__col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fashi-panel__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: 12px;
+  padding: 13px 16px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  border: 1px solid var(--fashi-panel-fg);
+  background: var(--fashi-panel-fg);
+  color: var(--fashi-panel-bg);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.fashi-panel__btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.fashi-panel__btn--sec {
+  background: none;
+  color: var(--fashi-panel-fg);
+  border-color: var(--fashi-panel-line);
+}
+
+.fashi-panel__btn--sec:hover {
+  box-shadow: none;
+  border-color: var(--fashi-panel-fg);
+}
+
+.fashi-panel__btn--txt {
+  background: none;
+  border-color: transparent;
+  color: var(--fashi-panel-muted);
+  padding: 6px;
+  font-weight: 500;
+}
+
+.fashi-panel__btn--txt:hover {
+  box-shadow: none;
+  transform: none;
+  color: var(--fashi-panel-fg);
+}
+
+.fashi-panel__duo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 150px;
+}
+
+.fashi-panel__card {
+  width: 96px;
+  height: 128px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.16);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fashi-panel-line);
+  background: var(--fashi-panel-soft);
+}
+
+.fashi-panel__card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fashi-panel__card--g {
+  background: var(--fashi-panel-thumb-bg);
+}
+
+.fashi-panel__card--g img {
+  object-fit: contain;
+  padding: 12px;
+}
+
+.fashi-panel__card--you {
+  color: var(--fashi-panel-faint);
+}
+
+.fashi-panel__card--you svg {
+  width: 48px;
+  height: 48px;
+}
+
+.fashi-panel__card:first-child {
+  transform: rotate(-6deg) translateX(10px);
+}
+
+.fashi-panel__card:last-child {
+  transform: rotate(5deg) translateX(-10px);
+}
+
+.fashi-panel__steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fashi-panel__steps li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.fashi-panel__step-n {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--fashi-panel-soft);
+  display: grid;
+  place-items: center;
+}
+
+.fashi-panel__steps b {
+  display: block;
+  font-weight: 600;
+}
+
+.fashi-panel__steps span {
+  color: var(--fashi-panel-muted);
+  font-size: 12.5px;
+}
+
+.fashi-panel__note {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid var(--fashi-panel-line);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12.5px;
+}
+
+.fashi-panel__note b {
+  display: block;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.fashi-panel__note span {
+  color: var(--fashi-panel-muted);
+}
+
+.fashi-panel__tips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.fashi-panel__tip {
+  background: var(--fashi-panel-soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+/* The review step stacks its own blocks (photo, "In this look" + product,
+   action, fine print) — this is the design's .w-body spacing. The body above
+   only holds this wrapper and the status line, so the 16px must live here. */
+.fashi-panel__tryon {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Review step — ported from the Fashi widget flow design (screen 4, "Confirm
+   photo"). The shopper's photo sits on a warm stage, shown whole (contain, not
+   cropped), with a pass badge and a swap pill; the empty state prompts for a
+   photo. */
+.fashi-panel__photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--fashi-panel-photo-bg);
+}
+
+.fashi-panel__photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 10px 0;
+  display: block;
+}
+
+.fashi-panel__badge {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(17, 17, 17, 0.72);
+  color: #fff;
+  border-radius: 999px;
+  padding: 4px 10px 4px 7px;
+  font-size: 11.5px;
+}
+
+.fashi-panel__change {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #111;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Empty state: a centered prompt covering the stage, opens the picker. */
+.fashi-panel__photo-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: var(--fashi-panel-fg);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Product being tried on, under an "In this look" label (design: .col holding
+   a .lbl and the .prod row — the label sits 8px above the row). */
+.fashi-panel__look {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fashi-panel__lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--fashi-panel-muted);
+  font-weight: 600;
+}
+
+.fashi-panel__prod {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fashi-panel__prod-th {
+  width: 44px;
+  height: 54px;
+  border-radius: 8px;
+  background: var(--fashi-panel-thumb-bg);
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+}
+
+.fashi-panel__prod-th img {
+  height: 42px;
+  width: auto;
+  max-width: 100%;
+}
+
+.fashi-panel__prod-nm {
+  flex: 1;
+  min-width: 0;
+}
+
+.fashi-panel__prod-nm b {
+  display: block;
+  font-weight: 600;
+}
+
+.fashi-panel__prod-nm span {
+  color: var(--fashi-panel-muted);
+  font-size: 12.5px;
+}
+
+/* Primary action (design: .btn — ink background, label + spark icon). */
+.fashi-panel__generate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: 12px;
+  padding: 13px 16px;
+  font-weight: 600;
+  font-size: 13.5px;
+  border: 1px solid var(--fashi-panel-fg);
+  background: var(--fashi-panel-fg);
+  color: var(--fashi-panel-bg);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.fashi-panel__generate:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+}
+
+.fashi-panel__generate:disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none;
+  box-shadow: none;
+}
+
+/* Fine print (design: .w-fine). */
+.fashi-panel__fine {
+  margin: 0;
+  text-align: center;
+  color: var(--fashi-panel-muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.fashi-panel__status {
+  margin: 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--fashi-panel-muted);
+}
+
+/* Result actions: size picker + Add to bag (design: .col + .sz + .btn). */
+.fashi-panel__sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fashi-panel__sz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fashi-panel__sz button {
+  min-width: 42px;
+  height: 42px;
+  padding: 0 10px;
+  border: 1px solid var(--fashi-panel-field);
+  border-radius: 8px;
+  background: none;
+  color: var(--fashi-panel-fg);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.fashi-panel__sz button[aria-pressed="true"] {
+  border-color: var(--fashi-panel-fg);
+  background: var(--fashi-panel-fg);
+  color: var(--fashi-panel-bg);
+}
+
+.fashi-panel__sz button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.fashi-panel__bag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: 12px;
+  padding: 13px 16px;
+  font-weight: 600;
+  font-size: 13.5px;
+  border: 1px solid var(--fashi-panel-fg);
+  background: var(--fashi-panel-fg);
+  color: var(--fashi-panel-bg);
+  cursor: pointer;
+}
+
+.fashi-panel__bag:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fashi-panel__cart-confirmation {
+  flex: 1;
+  justify-content: center;
+}
+
+.fashi-panel__cart-confirmation .fashi-panel__h {
+  text-align: center;
+}
+
+.fashi-panel__cart-item {
+  padding: 10px;
+  border-radius: 9px;
+  background: var(--fashi-panel-thumb-bg);
+}
+
+.fashi-panel__viewbag {
+  display: block;
+  text-align: center;
+  color: var(--fashi-panel-muted);
+  font-size: 12.5px;
+  text-decoration: underline;
+  padding: 2px;
+}
+
+.fashi-panel__viewbag:hover {
+  color: var(--fashi-panel-fg);
+}
+
+/* Generating state — a small left-aligned stage with the shopper photo under a
+   vibrating white grid and the garment bobbing in the corner, plus a progress
+   bar that fills over ~20s and snaps to 100% when the API responds. Everything
+   else in the review is hidden. */
+.fashi-panel__gen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  /* Sit above the product row so, once the result is in, the look card is on
+     top and the product row follows beneath it. */
+  order: -1;
+  /* Hold the panel's height while generating so the popup doesn't shrink, and
+     center the group; released once the result is in (.is-done). */
+  min-height: 500px;
+}
+
+.fashi-panel__gen.is-done {
+  min-height: 0;
+}
+
+/* The product row fades in under the look when the result arrives. */
+.fashi-panel__look.is-entering {
+  animation: fashi-fade-in 0.5s ease both;
+}
+
+@keyframes fashi-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Result crossfade: the look and the loading content share one stage, so one
+   fades out by opacity as the other fades in — same spot, same size, no hard
+   cut. The look sits over the photo, grid and scan. */
+.fashi-panel__gen-result {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 20px 16px;
+  display: block;
+  opacity: 0;
+  z-index: 4;
+  transition: opacity 0.5s ease;
+}
+
+.fashi-panel__gen-stage::before,
+.fashi-panel__gen-stage::after,
+.fashi-panel__gen-garment,
+.fashi-panel__gen-txt,
+.fashi-panel__bar,
+.fashi-panel__keep {
+  transition: opacity 0.4s ease;
+}
+
+.fashi-panel__gen.is-done .fashi-panel__gen-result {
+  opacity: 1;
+}
+
+.fashi-panel__gen.is-done .fashi-panel__gen-photo,
+.fashi-panel__gen.is-done .fashi-panel__gen-stage::before,
+.fashi-panel__gen.is-done .fashi-panel__gen-stage::after,
+.fashi-panel__gen.is-done .fashi-panel__gen-garment,
+.fashi-panel__gen.is-done .fashi-panel__gen-txt,
+.fashi-panel__gen.is-done .fashi-panel__bar,
+.fashi-panel__gen.is-done .fashi-panel__keep {
+  opacity: 0;
+}
+
+/* Flash that sweeps across the whole panel from left to right — an accent on
+   top of the crossfade, not what hides the change. */
+.fashi-panel__flash {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%);
+}
+
+.fashi-panel__flash.is-on {
+  animation: fashi-sweep 0.9s ease-in-out both;
+}
+
+@keyframes fashi-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+.fashi-panel__gen-stage {
+  position: relative;
+  width: 62%;
+  max-width: 210px;
+  aspect-ratio: 4 / 5;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--fashi-panel-photo-bg);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.2);
+  /* The small loading card grows to the full-size result as the look fades in. */
+  transition: width 0.5s ease, max-width 0.5s ease;
+}
+
+.fashi-panel__gen.is-done .fashi-panel__gen-stage {
+  width: 100%;
+  max-width: 420px;
+}
+
+/* Error state: a titled note and one recovery action, as a group centred in
+   the panel (the note is left-aligned, the buttons full width). */
+.fashi-panel__error {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-height: 500px;
+}
+
+/* "AI preview" tag on the big result image. */
+.fashi-panel__tag {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+  background: rgba(17, 17, 17, 0.6);
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.fashi-panel__gen.is-done .fashi-panel__tag {
+  opacity: 1;
+}
+
+.fashi-panel__gen-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 20px 16px;
+  display: block;
+  filter: grayscale(0.35) contrast(0.95);
+  transition: opacity 0.5s ease;
+}
+
+/* Scan sweep. */
+.fashi-panel__gen-stage::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -34%;
+  height: 34%;
+  background: linear-gradient(transparent 0, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  animation: fashi-scan 2.1s ease-in-out infinite;
+  mix-blend-mode: soft-light;
+  z-index: 2;
+}
+
+/* Vibrating white grid over the photo. */
+.fashi-panel__gen-stage::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.22) 1px, transparent 1px);
+  background-size: 27px 27px;
+  animation: fashi-grid 0.28s steps(2) infinite;
+  z-index: 1;
+}
+
+.fashi-panel__gen-garment {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  width: 46px;
+  height: 60px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  z-index: 3;
+  animation: fashi-bob 2.1s ease-in-out infinite;
+}
+
+.fashi-panel__gen-garment img {
+  height: 46px;
+  width: auto;
+}
+
+.fashi-panel__gen-txt {
+  text-align: center;
+}
+
+.fashi-panel__gen-txt b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.fashi-panel__gen-txt span {
+  color: var(--fashi-panel-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fashi-panel__bar {
+  align-self: stretch;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--fashi-panel-line);
+  overflow: hidden;
+}
+
+.fashi-panel__bar-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--fashi-panel-fg);
+  transition: width 0.2s linear;
+}
+
+.fashi-panel__keep {
+  align-self: stretch;
+  width: 100%;
+  text-align: center;
+  background: none;
+  border: 1px solid var(--fashi-panel-line);
+  color: var(--fashi-panel-fg);
+  border-radius: 12px;
+  padding: 13px 16px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.fashi-panel__keep:hover {
+  border-color: var(--fashi-panel-fg);
+}
+
+@keyframes fashi-scan { 0% { top: -34%; } 100% { top: 100%; } }
+@keyframes fashi-grid { to { transform: translate(1.5px, 1.5px); } }
+@keyframes fashi-bob { 50% { transform: translateY(-5px); } }
+
+/* Inline icons (design: svg.i). */
+.fashi-i {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.fashi-panel__footer {
+  flex: none;
+  padding: 8px 18px 12px;
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--fashi-panel-muted);
+  text-transform: uppercase;
+}
+
+/* "Keep browsing" minimizes the panel to this floating pill: a thumbnail with a
+   spinner while it runs, then "Your look is ready" with a View button. */
+.fashi-pill {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2147483001;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #111;
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 16px 7px 7px;
+  font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+}
+
+.fashi-pill[hidden],
+.fashi-pill [hidden] {
+  display: none !important;
+}
+
+.fashi-pill__thumb {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+  background: #333;
+}
+
+.fashi-pill__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fashi-pill__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  animation: fashi-spin 1s linear infinite;
+}
+
+.fashi-pill__cta {
+  margin-left: 4px;
+  font-weight: 600;
+}
+
+@keyframes fashi-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 600px) {
+  .fashi-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-width: none;
+    border-radius: var(--fashi-panel-radius) var(--fashi-panel-radius) 0 0;
+    transform: translateY(40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fashi-panel,
+  .fashi-panel-overlay {
+    transition: none;
+  }
+  .fashi-panel__gen-stage::before,
+  .fashi-panel__gen-stage::after,
+  .fashi-panel__gen-garment,
+  .fashi-panel__flash,
+  .fashi-pill__ring {
+    animation: none;
+  }
+  .fashi-panel__gen-result,
+  .fashi-panel__gen-photo,
+  .fashi-panel__gen-txt,
+  .fashi-panel__bar,
+  .fashi-panel__keep {
+    transition: none;
+  }
+}

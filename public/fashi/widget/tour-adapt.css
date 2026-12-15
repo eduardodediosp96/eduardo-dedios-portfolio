@@ -1,0 +1,34 @@
+/* The real widget is position:fixed on a live storefront. In the tour it lives
+   inside a 3D screen, so it is pinned to that screen instead, and opening it is
+   driven by play.js. Everything else is the shipped CSS, unchanged. */
+.scr-shop .fashi-panel-overlay,
+.scr-shop .fashi-panel,
+.scr-shop .fashi-panel__zoom,
+.scr-shop .fashi-pill,
+.scr-shop .fashi-tryon-float { position: absolute; z-index: 5; }
+.scr-shop .fashi-panel-overlay { z-index: 4; }
+.scr-shop .fashi-panel { --fashi-panel-available-height: calc(100% - 44px); /* a percentage is not zoomed */ top: 22px; right: 30px; z-index: 6; }
+/* A storefront screen in the tour is ~680px tall, shorter than the laptop viewports the panel is
+   sized for, so the whole panel is drawn at 84%: every step fits without scrolling. */
+.scr-shop .fashi-panel { zoom: 0.84; }
+/* The sample shopper photos are studio shots on white; multiply lets the warm stage show
+   through, as it does behind a real customer's photo. */
+.scr-shop .fashi-panel__photo-img,
+.scr-shop .fashi-panel__gen-photo,
+.scr-shop .fashi-panel__gen-result { mix-blend-mode: multiply; }
+.scr-shop .fashi-panel__zoom { z-index: 7; }
+.scr-shop .fashi-pill { right: 22px; bottom: 22px; z-index: 6; }
+.scr-shop .fashi-panel-overlay,
+.scr-shop .fashi-panel { transition: none; }
+
+/* The store buttons take the merchant colours the block settings would set (--fashi, --fashi-r in index.html). */
+.fashi-tryon { --fashi-fg: var(--fashi); --fashi-border: var(--fashi); --fashi-radius: var(--fashi-r); --fashi-border-width: 1.5px; }
+.fashi-tryon.fashi-tryon-float { --fashi-fg: #111; --fashi-border: rgba(255,255,255,.7); --fashi-shadow: 0 6px 20px rgba(0,0,0,.14); }
+.fashi-nofloat .fashi-tryon-float { display: none; }
+.fashi-tryon__btn { font-size: 14px; }
+.fashi-tryon__btn, .fashi-panel button { appearance: none; }
+/* The tour turns pointer events on for the whole room in front, which would let
+   the closed (transparent) panel swallow clicks: take it out of the flow instead. */
+.scr-shop .fashi-panel:not(.is-open),
+.scr-shop .fashi-panel-overlay:not(.is-open) { display: none; }
+.scr-shop .fashi-tryon-float { z-index: 3; }

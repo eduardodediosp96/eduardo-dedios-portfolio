@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- The screens are a light storefront and a light admin: keep dark-mode extensions from inverting them. -->
+<meta name="darkreader-lock" />
+<!-- The tour definition, for the portfolio app that mounts this page (src/components/Tour). -->
+<meta name="tour-definition" content="./fashi.js" />
+<!-- Declaring both schemes keeps the browser's automatic dark mode off this page: the tour is
+     already dark, and its screens are a light store and a light admin (color-scheme: light). -->
+<meta name="color-scheme" content="light dark" />
+<title>Fashi · Visita guiada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../tours/engine/tour.css" />
+<link rel="stylesheet" href="./widget/tokens.css" />
+<link rel="stylesheet" href="./widget/button.css" />
+<link rel="stylesheet" href="./widget/floating.css" />
+<link rel="stylesheet" href="./widget/panel.css" />
+<link rel="stylesheet" href="./widget/cart.css" />
+<link rel="stylesheet" href="./admin.css" />
+<style>
+  /* Fashi's screens, as they hang in the corridor. Everything else comes from the engine. */
+  .screen{width:980px;height:680px;border-radius:18px;overflow:hidden;position:relative;box-shadow:0 40px 120px -20px rgba(0,0,0,.7)}
+
+
+  .fashi-bagrow__link{font-size:14px;color:#1a1a1a}
+  .fashi-cart-build__create:disabled{opacity:.35;cursor:default;transform:none;box-shadow:none}
+
+  /* ---- storefront (real product photos) ---- */
+  :root{--fashi:#6001D3;--fashi-r:10px}
+  .screen{color-scheme:light}
+  .scr-shop{background:#fff;color:#1a1a1a;font-family:'Inter',sans-serif}
+  .scr-shop button{font:inherit;cursor:pointer;appearance:none}
+  .fs-page{position:absolute;inset:0}
+  .sf-nav{height:58px;border-bottom:1px solid #ececec;display:flex;align-items:center;gap:26px;padding:0 34px}
+  .sf-nav .logo{font-family:'Playfair Display',serif;font-size:21px;letter-spacing:.22em}
+  .sf-nav a{font-size:13px;color:#555;letter-spacing:.03em}
+  .sf-nav .r{margin-left:auto;display:flex;gap:20px;color:#555;font-size:13px}
+  .sf-nav .bagc{color:#1a1a1a;font-weight:600}
+  .sf-prod{display:grid;grid-template-columns:1.05fr 1fr;gap:36px;padding:28px 34px}
+  .sf-gal{display:flex;gap:12px}
+  .sf-thumbs{display:flex;flex-direction:column;gap:10px}
+  .sf-th{width:60px;height:78px;border-radius:7px;border:1.5px solid #eee;padding:0;overflow:hidden;background:#f4f4f4}
+  .sf-th.on{border-color:#1a1a1a}
+  .sf-th img,.sf-hero img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
+  .sf-hero{flex:1;height:540px;border-radius:12px;overflow:hidden;background:#f4f4f4}
+  .sf-info{padding-top:4px}
+  .sf-crumb{font-size:12px;color:#999;letter-spacing:.04em}
+  .sf-info h1{font-family:'Playfair Display',serif;font-size:31px;margin:10px 0 6px}
+  .sf-stars{color:#1a1a1a;font-size:13px;margin-bottom:12px}.sf-stars span{color:#999}
+  .sf-price{font-size:22px;font-weight:600;margin-bottom:18px}
+  .sf-lab{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#888;margin-bottom:9px}
+  .sf-lab b{color:#1a1a1a;font-weight:600;letter-spacing:.04em}
+  .sf-colors{display:flex;gap:10px;margin-bottom:18px}
+  .sf-colors .sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;background:var(--c);box-shadow:0 0 0 1px #d6d6d6}
+  .sf-colors .sw.on{box-shadow:0 0 0 2px #1a1a1a}
+  .sf-sizes{display:flex;gap:8px;margin-bottom:20px}
+  .sf-sizes button{border:1px solid #d6d6d6;background:#fff;border-radius:8px;padding:9px 14px;font-size:14px;color:#333}
+  .sf-sizes button.on{border-color:#1a1a1a;background:#1a1a1a;color:#fff}
+  .sf-atc{display:block;width:100%;border:0;background:#1a1a1a;color:#fff;padding:15px;border-radius:10px;font-weight:600;font-size:15px;margin-bottom:12px}
+  .credit{position:absolute;left:34px;bottom:12px;font-size:10.5px;color:#aaa;letter-spacing:.04em}
+  .cb{padding:20px 40px;max-width:600px;margin-left:auto} /* the bag sits on the right, clear of the room text on the left */
+  .cb h1{font-family:'Playfair Display',serif;font-size:28px;margin-bottom:6px}
+  .cb-item{display:flex;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid #f0f0f0}
+  /* The tour's marker, not the store's: the same ring as the play-mode pulse, around the row just added. */
+  .cb-item.new{margin:0 -12px;padding:9px 12px;border-radius:12px;border-bottom-color:transparent;box-shadow:0 0 0 2px rgba(150,96,255,.75);animation:cbnew 1.8s ease-out 3}
+  @keyframes cbnew{0%{box-shadow:0 0 0 2px rgba(150,96,255,.75),0 0 0 0 rgba(150,96,255,.45)}70%{box-shadow:0 0 0 2px rgba(150,96,255,.75),0 0 0 14px rgba(150,96,255,0)}}
+  .cb-item .th{width:54px;height:66px;border-radius:8px;overflow:hidden;background:#f4f4f4;flex-shrink:0}
+  .cb-item .th img{width:100%;height:100%;object-fit:cover}
+  .cb-item .nm b{font-size:15px;display:block}.cb-item .nm span{font-size:12.5px;color:#888}
+  .cb-item .pr{margin-left:auto;font-weight:600}
+  .cb-sub{display:flex;justify-content:space-between;margin:12px 0 12px;font-size:16px}.cb-sub b{font-size:18px}
+  .cb-co{background:#1a1a1a;color:#fff;text-align:center;padding:14px;border-radius:10px;font-weight:600;margin-bottom:10px}
+
+  /* ---- the Fashi widget (ported from extensions/fashi-try-on/assets/panel.css) ---- */
+</style>
+<link rel="stylesheet" href="./widget/tour-adapt.css" />
+</head>
+<body>
+<div id="screens">
+
+  <!-- Store, widget and cart rooms are drawn by play.js (real product photos, live widget). -->
+  <div class="screen scr-shop" data-room="store"></div>
+  <div class="screen scr-shop" data-room="welcome"></div>
+  <div class="screen scr-shop" data-room="result"></div>
+  <div class="screen scr-shop" data-room="build"></div>
+
+  <!-- ADMIN: the Fashi Try-On app in the Shopify admin, rebuilt from the merchant's screens (admin.js). -->
+  <div class="screen scr-admin" data-room="dashboard"></div>
+  <div class="screen scr-admin" data-room="stats"></div>
+
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import { startTour } from '../tours/engine/tour.js';
+import fashi from './fashi.js';
+startTour(fashi);
+</script>
+</body>
+</html>

@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="light" />
+<title>RevenueHunt · Recorrido 3D (Three.js)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme:light; /* opt out of Chrome Auto Dark Mode so the admin keeps its real light look */
+    --bg:#070610; --ink:#eef0fb; --muted:#a6a3cf;
+    --rh:#6464ff; --sky:#8b7bff; /* RevenueHunt indigo + violet (not Fashi's cyan) */
+    --line:rgba(100,100,255,.24);
+    --quiz:#6964ed; /* live quiz accent, changed from the Design room */
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:
+      radial-gradient(1200px 800px at 70% -10%, rgba(100,100,255,.28), transparent 60%),
+      radial-gradient(900px 700px at 10% 110%, rgba(139,123,255,.16), transparent 55%),
+      var(--bg);
+    color:var(--ink); font-family:'Inter',system-ui,sans-serif;
+    overflow:hidden; height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  #bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+  #css3d{position:fixed;inset:0;z-index:1;overflow:hidden}
+  /* only the focused room receives clicks, so you play the component in front of you.
+     Everything in #css3d (incl. CSS3DRenderer's own wrapper divs) is inert; only the active
+     screen's subtree is interactive — a neighbour room's wrapper can otherwise cover the centre. */
+  #css3d, #css3d *{pointer-events:none}
+  #css3d .screen.active-room, #css3d .screen.active-room *{pointer-events:auto}
+
+  .ui{position:fixed;z-index:10;color:var(--ink)}
+  .topbar{top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(16px,4vw,42px);pointer-events:none}
+  .topbar>*{pointer-events:auto}
+  .brand{display:flex;align-items:center;gap:11px;font-family:'Playfair Display',serif;font-size:21px}
+  .brand .iso{width:28px;height:28px;filter:drop-shadow(0 0 9px rgba(100,100,255,.6))}
+  .brand .iso svg{width:100%;height:100%;display:block}
+  .brand b{font-style:italic}
+  .tag-real{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .tag-real::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sky);box-shadow:0 0 10px var(--sky)}
+
+  .roomlabel{top:50%;left:clamp(16px,4vw,46px);transform:translateY(-50%);max-width:286px;pointer-events:none;background:rgba(9,8,22,.72);border:1px solid var(--line);padding:20px 22px;border-radius:16px;backdrop-filter:blur(12px)}
+  .roomlabel .k{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--sky)}
+  .roomlabel h2{font-family:'Playfair Display',serif;font-size:clamp(24px,3.2vw,38px);line-height:1.05;margin:12px 0 13px}
+  .roomlabel p{font-size:14px;font-weight:300;line-height:1.6;color:var(--muted)}
+  .roomlabel .count{margin-top:16px;font-size:13px;letter-spacing:.1em;color:var(--muted)}
+  .roomlabel .count b{color:var(--ink)}
+  @media(max-width:900px){.roomlabel{display:none}}
+
+  .dock{bottom:26px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(14,12,30,.6);border:1px solid var(--line);padding:10px 14px;border-radius:50px;backdrop-filter:blur(12px)}
+  .modeseg{display:flex;background:rgba(9,8,22,.5);border:1px solid var(--line);border-radius:30px;padding:4px}
+  .modeseg button{appearance:none;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;letter-spacing:.03em;padding:7px 13px;border-radius:30px;cursor:pointer;transition:.2s;white-space:nowrap}
+  .modeseg button.on{background:var(--rh);color:#fff}
+  .nav-btn{appearance:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:16px;cursor:pointer;transition:.25s;display:flex;align-items:center;justify-content:center}
+  .nav-btn:hover{background:var(--rh);border-color:var(--rh)}
+  .stepper{display:flex;align-items:center;gap:7px}
+  .stp{width:23px;height:23px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);cursor:pointer;transition:.2s;background:transparent}
+  .stp.on{border-color:var(--sky);color:var(--sky);transform:scale(1.14)}
+  .hint{position:fixed;z-index:10;bottom:30px;right:clamp(16px,4vw,42px);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);pointer-events:none}
+  .cue{position:fixed;z-index:10;bottom:92px;left:50%;transform:translateX(-50%);font-size:12px;letter-spacing:.06em;color:var(--sky);background:rgba(9,8,22,.72);border:1px solid var(--line);padding:8px 16px;border-radius:30px;pointer-events:none;opacity:0;transition:.3s;display:flex;align-items:center;gap:8px}
+  .cue::before{content:"✦";font-size:12px}
+  .cue.show{opacity:1}
+  @media(max-width:620px){.hint,.brand span,.tag-real{display:none}}
+
+  #screens{position:absolute;left:-9999px;top:-9999px}
+
+  /* gentle attention ring on a playable control (play mode) */
+  @keyframes rhpulse{0%,100%{box-shadow:0 0 0 0 rgba(105,100,237,.5)}50%{box-shadow:0 0 0 7px rgba(105,100,237,0)}}
+  .pulse{animation:rhpulse 1.7s infinite;outline:2px solid var(--quiz);outline-offset:1px;border-radius:9px}
+  @media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+
+  /* ============ faithful Shopify-admin recreation of the RevenueHunt Shop Quiz ============ */
+  .screen{width:1180px;height:742px;border-radius:12px;overflow:hidden;position:relative;background:#f1f1f1;
+          box-shadow:0 44px 130px -22px rgba(0,0,0,.75);border:1px solid rgba(255,255,255,.08);
+          font-family:'Inter',system-ui,sans-serif;color:#303030;font-size:14px}
+
+  /* Shopify top bar */
+  .sh-top{height:48px;background:#1a1a1a;display:flex;align-items:center;gap:14px;padding:0 14px;color:#e3e3e3}
+  .sh-logo{width:26px;height:26px;border-radius:7px;background:#95bf47;display:flex;align-items:center;justify-content:center}
+  .sh-logo svg{width:16px;height:16px}
+  .sh-badge{font-size:12px;color:#b5b5b5;background:#2b2b2b;border:1px solid #3a3a3a;border-radius:7px;padding:3px 9px}
+  .sh-search{flex:1;max-width:520px;margin:0 auto;height:30px;background:#303030;border:1px solid #444;border-radius:8px;display:flex;align-items:center;gap:8px;padding:0 12px;color:#9a9a9a;font-size:13px}
+  .sh-search kbd{margin-left:auto;background:#1a1a1a;border:1px solid #4a4a4a;border-radius:5px;font-size:11px;padding:1px 6px;color:#9a9a9a}
+  .sh-right{display:flex;align-items:center;gap:12px}
+  .sh-ic{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;color:#cfcfcf;font-size:14px}
+  .sh-store{display:flex;align-items:center;gap:8px;background:#2b2b2b;border-radius:8px;padding:4px 10px 4px 4px;font-size:12.5px;color:#e3e3e3}
+  .sh-store b{width:22px;height:22px;border-radius:6px;background:#4b9e5f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+
+  /* app sub-toolbar */
+  .ab{height:46px;background:#fff;border-bottom:1px solid #e3e3e3;display:flex;align-items:center;padding:0 16px;gap:10px}
+  .ab .qz{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;color:#303030}
+  .ab .qz .mn{color:#8a8a8a;font-size:15px}
+  .ab-r{margin-left:auto;display:flex;align-items:center;gap:9px}
+  .ab-r .ic{width:30px;height:30px;border-radius:8px;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;color:#616161;font-size:14px}
+  .ab-r .save{background:#303030;color:#fff;font-weight:600;font-size:13px;padding:7px 15px;border-radius:8px;cursor:pointer}
+  .ab-r .save.pub{background:var(--quiz)}
+
+  /* body = icon rail + room */
+  .wa{display:flex;height:calc(742px - 48px - 46px)}
+  .rail{width:52px;background:#fff;border-right:1px solid #e3e3e3;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0}
+  .rail .r{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#5a5a5a}
+  .rail .r svg{width:18px;height:18px}
+  .rail .r.on{background:#f1f1f1;color:#1a1a1a}
+  .rail .rh{margin-top:6px;width:30px;height:30px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+  .rail .rh svg{width:24px;height:24px}
+  .room{flex:1;display:flex;min-width:0}
+  /* faithful thin admin scrollbars on every panel that overflows */
+  .qpanel,.spanel,.dpanel,.designinfo,.blockpop,.igrid{scrollbar-width:thin;scrollbar-color:#cfcfd6 transparent}
+  .qpanel::-webkit-scrollbar,.spanel::-webkit-scrollbar,.dpanel::-webkit-scrollbar,.designinfo::-webkit-scrollbar,.blockpop::-webkit-scrollbar,.igrid::-webkit-scrollbar{width:9px;height:9px}
+  .qpanel::-webkit-scrollbar-thumb,.spanel::-webkit-scrollbar-thumb,.dpanel::-webkit-scrollbar-thumb,.designinfo::-webkit-scrollbar-thumb,.blockpop::-webkit-scrollbar-thumb,.igrid::-webkit-scrollbar-thumb{background:#d2d2d9;border-radius:30px;border:2px solid #fff}
+  .qpanel::-webkit-scrollbar-thumb:hover,.spanel::-webkit-scrollbar-thumb:hover,.dpanel::-webkit-scrollbar-thumb:hover,.designinfo::-webkit-scrollbar-thumb:hover,.blockpop::-webkit-scrollbar-thumb:hover,.igrid::-webkit-scrollbar-thumb:hover{background:#b7b7c0}
+  .qpanel::-webkit-scrollbar-track,.spanel::-webkit-scrollbar-track,.dpanel::-webkit-scrollbar-track,.designinfo::-webkit-scrollbar-track,.blockpop::-webkit-scrollbar-track,.igrid::-webkit-scrollbar-track{background:transparent}
+
+  /* ---- Questions panel (left) ---- */
+  .qpanel{width:272px;background:#fff;border-right:1px solid #e3e3e3;padding:16px 10px;overflow-y:auto;overflow-x:hidden;flex-shrink:0;position:relative}
+  .qpanel .hd{display:flex;align-items:center;justify-content:space-between;padding:0 8px 12px}
+  .qpanel .hd b{font-size:14px;font-weight:600}
+  .qpanel .hd .pi{color:#8a8a8a}
+  .qrow{display:flex;align-items:center;gap:8px;padding:9px 8px;border-radius:8px;font-size:13.5px;color:#454545;cursor:pointer;transition:background .12s}
+  .qrow:hover{background:#f7f7f9}
+  .qrow .cv{color:#9a9a9a;font-size:11px;width:10px}
+  .qrow .ti{width:18px;height:18px;display:flex;align-items:center;justify-content:center;color:#6a6a6a;flex-shrink:0}
+  .qrow .ti svg{width:15px;height:15px}
+  .qrow.sel{background:#f4f4f6;font-weight:600;color:#1a1a1a}
+  .qrow.qhead{font-weight:600;color:#1a1a1a}
+  .qrow .tr{margin-left:auto;color:#9a9a9a}
+  .qrow.child{padding-left:14px}
+  .qrow.leaf{padding-left:30px;color:#5a5a5a;font-weight:400}
+  .qrow.copt{padding-left:48px;color:#5a5a5a;font-size:13px}
+  .qrow.copt::before{content:"•";margin-right:6px;color:#9a9a9a}
+  .qrow.fresh{background:color-mix(in srgb,var(--quiz) 12%,#fff);color:#1a1a1a;font-weight:600}
+  .qadd{color:#2a62ea;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:7px;padding:9px 8px;cursor:pointer;border-radius:8px}
+  .qadd:hover{background:#f2f5ff}
+  .qadd svg{width:15px;height:15px}
+  .qadd.i1{padding-left:48px}.qadd.i2{padding-left:30px}
+  .qadd.locked{color:#b9b9c2;cursor:not-allowed;pointer-events:none;opacity:.6}
+  .qadd.locked svg{opacity:.7}
+
+  /* ---- live preview (center) ---- */
+  .prev{flex:1;position:relative;display:flex;align-items:center;justify-content:center;background:#f6f6f7;min-width:0;overflow:hidden}
+  .prev.bg{background:#3a4454}
+  .prev.bg::after{content:"";position:absolute;inset:0;pointer-events:none;background:
+     radial-gradient(120% 90% at 70% 20%, rgba(150,160,180,.35), transparent 60%),
+     linear-gradient(160deg,#4a5565,#2b333f 70%);opacity:.95}
+  .quizcard{position:relative;z-index:2;width:560px;max-width:82%;text-align:center}
+  .prev.bg .quizcard .ph{color:#9aa4b2}
+  .quizcard h2{font-size:30px;font-weight:600;color:#262626;letter-spacing:-.01em}
+  .prev.bg .quizcard h2{color:#eef1f6}
+  .quizcard .ph{color:#8a8a8a;font-size:15px;margin:10px 0 26px}
+  .opt{display:flex;align-items:center;gap:13px;border:1.4px solid #e2e2e4;background:#fff;border-radius:10px;padding:14px 18px;margin-bottom:11px;font-size:15px;color:#3a3a3a;text-align:left;cursor:pointer;transition:.14s}
+  .prev.bg .opt{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#eef1f6}
+  .opt .rb{width:18px;height:18px;border-radius:50%;border:2px solid #c3c3c7;flex-shrink:0}
+  .opt.on{border-color:var(--quiz)}
+  .opt.on .rb{border-color:var(--quiz);box-shadow:inset 0 0 0 3px var(--quiz)}
+  .prev.bg .opt .rb{border-color:rgba(255,255,255,.55)}
+  .prev .pfoot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;z-index:3}
+  .prev .pc{font-size:12.5px;color:#9a9a9a}
+  .prev.bg .pc{color:#c3cad6}
+  .prev .parrows{display:flex;gap:8px}
+  .prev .parrows i{width:30px;height:30px;border-radius:8px;border:1px solid #dcdcdc;display:flex;align-items:center;justify-content:center;color:#8a8a8a;font-size:12px;background:#fff}
+  .startbtn{display:inline-block;background:var(--quiz);color:#fff;font-weight:600;font-size:15px;padding:12px 30px;border-radius:9px;margin-top:4px;cursor:pointer}
+  .txtfield{width:100%;max-width:420px;margin:0 auto 18px;background:#fff;border:1.4px solid #e2e2e4;border-radius:9px;padding:14px 16px;color:#9a9a9a;font-size:14px;text-align:left}
+  .quizcard .pvsel{outline:2px solid var(--quiz);outline-offset:6px;border-radius:10px}
+
+  /* ---- settings panel (right) ---- */
+  .spanel{width:286px;background:#fff;border-left:1px solid #e3e3e3;padding:18px 18px;flex-shrink:0;overflow-y:auto;position:relative}
+  .spanel .sh{font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .spanel .sh .dd{color:#9a9a9a}
+  .flab{font-size:13px;color:#6a6a6a;margin-bottom:8px}
+  .drop{border:1.5px dashed #d0d0d4;border-radius:10px;height:92px;display:flex;align-items:center;justify-content:center;margin-bottom:18px;overflow:hidden;background-size:cover;background-position:center}
+  .selimg{background:#eef0ff;color:#4b57d6;font-weight:600;font-size:13px;padding:8px 16px;border-radius:8px;cursor:pointer}
+  .srow{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-top:1px solid #ededed;font-size:13.5px;color:#3a3a3a}
+  .srow .cv{color:#9a9a9a}
+  .srow.idr{color:#6a6a6a}.srow.idr span{color:#9a9a9a;font-size:12.5px}
+  .removeq{position:absolute;left:18px;bottom:16px;color:#c0362c;font-size:13px;font-weight:500;display:flex;align-items:center;gap:7px}
+  .removeq svg{width:14px;height:14px}
+  .tset .trow{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;color:#3a3a3a;padding:11px 0;border-top:1px solid #ededed}
+  .toggle{width:34px;height:20px;border-radius:30px;background:var(--quiz);position:relative;flex-shrink:0;transition:background .2s;cursor:pointer}
+  .toggle::after{content:"";position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+  .toggle.off{background:#cdcdd3}.toggle.off::after{right:auto;left:2px}
+  .tin{width:100%;border:1px solid #e2e2e4;border-radius:8px;padding:8px 10px;font-size:13px;color:#6a6a6a;margin-top:6px}
+
+  /* ---- design left panel ---- */
+  .dpanel{width:300px;background:#fff;border-right:1px solid #e3e3e3;padding:16px 16px;flex-shrink:0;overflow-y:auto;position:relative}
+  .dtabs{display:flex;background:#f1f1f3;border-radius:9px;padding:4px;margin-bottom:16px}
+  .dtabs span{flex:1;text-align:center;font-size:13px;font-weight:600;color:#7a7a7a;padding:7px;border-radius:7px;cursor:pointer}
+  .dtabs span.on{background:#1a1a1a;color:#fff}
+  .dsec{display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;padding:13px 2px;border-top:1px solid #ededed;color:#262626}
+  .dsec .cv{color:#9a9a9a;font-weight:400}
+  .dsec.first{border-top:0}
+  .swrow{display:flex;align-items:center;gap:12px;padding:9px 2px;border-radius:8px}
+  .swrow .sw{width:30px;height:30px;border-radius:50%;flex-shrink:0;border:1px solid #e0e0e0}
+  .swrow b{font-size:13px;font-weight:600;color:#303030;display:block}
+  .swrow span{font-size:12px;color:#9a9a9a}
+  .cpick{position:absolute;left:34px;top:300px;width:214px;background:#fff;border:1px solid #e3e3e3;border-radius:12px;box-shadow:0 20px 50px -12px rgba(0,0,0,.3);padding:12px;z-index:5}
+  .cpick .grad{height:150px;border-radius:8px;display:flex;gap:8px}
+  .cpick .sq{flex:1;border-radius:7px;background:linear-gradient(to top, #000, transparent),linear-gradient(to right, #fff, #6001d3)}
+  .cpick .hue{width:16px;border-radius:30px;background:linear-gradient(#ff0000,#ffff00,#00ff00,#00ffff,#0000ff,#ff00ff,#ff0000)}
+  .cpick .hexrow{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .cpick .hexrow i{width:26px;height:26px;border-radius:6px;background:#eceaff;border:1px solid #e0e0e0}
+  .cpick .hexrow input{flex:1;border:1px solid #e2e2e4;border-radius:7px;padding:6px 9px;font-size:13px;color:#303030}
+  .schemes{display:flex;gap:9px;margin-top:10px}
+  .schemes .sc{width:30px;height:30px;border-radius:9px;cursor:pointer;border:2px solid transparent}
+  .schemes .sc.on{border-color:#1a1a1a}
+
+  /* design right panel */
+  .designinfo{width:300px;background:#fff;border-left:1px solid #e3e3e3;padding:20px 18px;flex-shrink:0;overflow-y:auto}
+  .designinfo h3{font-size:15px;font-weight:600;margin-bottom:12px}
+  .designinfo p{font-size:13px;color:#6a6a6a;line-height:1.6;margin-bottom:16px}
+  .dlink{color:#2a62ea;font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .dlink svg{width:15px;height:15px}
+  .cslab{font-size:13px;font-weight:600;margin:14px 0 10px}
+  .cscard{background:#f6f6f7;border:1px solid #ededed;border-radius:12px;padding:14px}
+  .csrow{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .csrow .aa{width:34px;height:34px;border-radius:9px;background:#efeaff;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#6001d3;font-weight:700;font-size:13px}
+  .csrow .aa u{display:block;width:16px;height:3px;background:currentColor;border-radius:2px;margin-top:2px}
+  .csname{font-size:14px;font-weight:600}
+  .change{background:#fff;border:1px solid #e0e0e0;border-radius:8px;text-align:center;font-size:13px;font-weight:600;padding:9px;color:#303030}
+
+  /* ---- add-block popover (welcome) ---- */
+  .blockpop{position:absolute;left:8px;top:108px;width:250px;max-height:340px;overflow-y:auto;background:#fff;border:1px solid #e3e3e3;border-radius:12px;box-shadow:0 22px 60px -14px rgba(0,0,0,.35);padding:12px;z-index:6}
+  .blockpop .g{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#9a9a9a;margin:10px 6px 6px}
+  .blockpop .g:first-child{margin-top:2px}
+  .blockpop .bi{display:flex;align-items:center;gap:10px;font-size:13.5px;color:#3a3a3a;padding:8px 8px;border-radius:7px;cursor:pointer}
+  .blockpop .bi:hover{background:#f2f5ff}
+  .blockpop .bi .d{width:16px;height:16px;border-radius:4px;background:#eef0ff;color:var(--quiz);display:flex;align-items:center;justify-content:center;font-size:10px}
+
+  /* ---- images modal ---- */
+  .scrim{position:absolute;inset:0;background:rgba(20,20,22,.45);z-index:5}
+  .imodal{position:absolute;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);width:720px;background:#fff;border-radius:14px;box-shadow:0 40px 100px -20px rgba(0,0,0,.5);overflow:hidden}
+  .imodal .mh{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid #ededed}
+  .imodal .mh b{font-size:16px;font-weight:600}
+  .imodal .mh .x{cursor:pointer;color:#9a9a9a}
+  .imodal .mtabs{display:flex;gap:18px;padding:12px 20px 0;font-size:13.5px;color:#7a7a7a}
+  .imodal .mtabs span.on{color:#1a1a1a;font-weight:600;border-bottom:2px solid #1a1a1a;padding-bottom:9px}
+  .igrid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:16px 20px;max-height:300px;overflow-y:auto}
+  .igrid .im{aspect-ratio:1;border-radius:9px;border:1px solid #ededed;cursor:pointer;transition:.15s}
+  .igrid .im.pick{outline:3px solid var(--quiz);outline-offset:1px}
+  .imodal .mf{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid #ededed}
+  .imodal .mf .c{border:1px solid #e0e0e0;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;color:#303030;cursor:pointer}
+  .imodal .mf .a{background:#303030;color:#fff;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer}
+
+  /* ---- logic graph ---- */
+  .logic{flex:1;position:relative;background:#fafafa;overflow:hidden}
+  .logic .grid{position:absolute;inset:0;background-image:radial-gradient(#e3e3e3 1px,transparent 1px);background-size:22px 22px;opacity:.6}
+  .flow{position:absolute;top:50%;left:40px;right:40px;transform:translateY(-50%);display:flex;align-items:center;gap:0}
+  .node{width:150px;background:#fff;border:1px solid #e0e0e0;border-radius:10px;padding:12px 12px;font-size:12px;color:#3a3a3a;line-height:1.35;display:flex;gap:9px;box-shadow:0 2px 8px rgba(0,0,0,.05);flex-shrink:0;cursor:pointer}
+  .node.sel{border:1.6px solid var(--quiz);box-shadow:0 6px 18px -6px rgba(105,100,237,.5)}
+  .node .ni{width:18px;height:18px;border-radius:5px;background:#eef0ff;color:var(--quiz);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+  .node b{font-weight:600;color:#262626}
+  .edge{flex:1;height:2px;background:#cfd6e6;position:relative;min-width:34px}
+  .edge::after{content:"▶";position:absolute;right:-2px;top:-8px;color:#8aa0d6;font-size:10px}
+  .edge.pending{background:repeating-linear-gradient(90deg,#cfd6e6 0 6px,transparent 6px 12px)}
+  .edge.pending::after{content:""}
+  .logic .zoom{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:6px}
+  .logic .zoom i{width:30px;height:30px;border-radius:8px;background:#fff;border:1px solid #e0e0e0;display:flex;align-items:center;justify-content:center;color:#6a6a6a;font-size:14px}
+  .logic .mini{position:absolute;right:16px;bottom:16px;width:150px;height:60px;background:#fff;border:1px solid #e0e0e0;border-radius:8px;display:flex;align-items:center;justify-content:space-around;padding:0 8px}
+  .logic .mini i{width:14px;height:20px;border-radius:3px;background:#eef0f6}
+  .toast{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#1a7a43;color:#fff;font-size:13px;font-weight:600;padding:9px 16px;border-radius:9px;box-shadow:0 12px 30px -8px rgba(0,0,0,.45);z-index:8}
+
+  /* ---- storefront (playable quiz) ---- */
+  .screen.store{background:#fff}
+  .stnav{height:60px;border-bottom:1px solid #ececec;display:flex;align-items:center;gap:26px;padding:0 36px}
+  .stnav .lg{font-family:'Playfair Display',serif;font-size:23px;letter-spacing:.24em}
+  .stnav a{font-size:13px;color:#555;letter-spacing:.02em}
+  .stnav .r{margin-left:auto;display:flex;gap:18px;color:#555;font-size:15px}
+  .rhchip{position:absolute;top:78px;left:36px;background:var(--quiz);color:#fff;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:6px 12px;border-radius:30px;z-index:3}
+  .collection{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:36px}
+  .ccard{border:1px solid #eee;border-radius:12px;overflow:hidden}
+  .ccard .im{height:210px;background:linear-gradient(160deg,#eef0ff,#e3f7ff)}
+  .ccard .cap{padding:12px 14px;font-size:13px}.ccard .cap b{display:block}.ccard .cap span{color:#8a8a8a}
+  .dim{position:absolute;inset:0;background:rgba(10,8,20,.5);z-index:4}
+  .qpop{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:660px;max-width:88%;background:#fff;border-radius:22px;box-shadow:0 44px 110px -18px rgba(0,0,0,.55);z-index:6;padding:34px 40px}
+  .qpt{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .qpbrand{font-weight:700;font-size:14px;color:var(--quiz);display:flex;align-items:center;gap:9px}
+  .qpbrand .d{width:20px;height:20px;border-radius:6px;background:#eef0ff;display:flex;align-items:center;justify-content:center;color:var(--quiz);font-size:11px}
+  .qpx{color:#bbb}
+  .qpbar{height:7px;border-radius:30px;background:#eee;overflow:hidden;margin-bottom:26px}
+  .qpbar span{display:block;height:100%;width:0;border-radius:30px;background:var(--quiz);transition:width .5s ease}
+  .qpq{font-family:'Playfair Display',serif;font-size:31px;line-height:1.12;margin-bottom:10px;color:#1a1a1a}
+  .qpsub{color:#777;font-size:15px;margin-bottom:22px}
+  .qpbody{min-height:150px}
+  .qpopts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .qpopt{border:1.6px solid #e4e4ec;border-radius:14px;padding:18px;display:flex;align-items:center;gap:14px;font-size:16px;color:#333;transition:.16s;cursor:pointer}
+  .qpopt:hover{border-color:#c9c9d8}
+  .qpopt .ic{width:42px;height:42px;border-radius:11px;background:#eef0ff;display:flex;align-items:center;justify-content:center;color:var(--quiz);font-size:18px;flex-shrink:0}
+  .qpopt.on{border-color:var(--quiz);background:color-mix(in srgb,var(--quiz) 8%,#fff)}
+  .qpnav{display:flex;align-items:center;justify-content:space-between;margin-top:28px}
+  .qpnav .back{color:#999;font-size:15px;cursor:pointer}
+  .qpnext{background:var(--quiz);color:#fff;font-weight:600;font-size:15px;padding:13px 26px;border-radius:11px;cursor:pointer;opacity:.5;pointer-events:none;transition:.2s}
+  .qpnext.ready{opacity:1;pointer-events:auto}
+  .qpstep{text-align:center;margin-top:16px;font-size:12px;color:#9a9aa3;letter-spacing:.06em}
+  .recgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .rec{border:1px solid #eee;border-radius:14px;overflow:hidden}
+  .rec .im{height:150px;background:linear-gradient(160deg,#eef0ff,#e3f7ff);display:flex;align-items:center;justify-content:center}
+  .rec .im svg{width:72px;opacity:.85}
+  .rec .rb2{padding:13px 14px}
+  .rec .nm{font-size:14px;font-weight:600}.rec .pr{font-size:13px;color:#555;margin-top:3px}
+  .rec .mt{display:inline-block;margin-top:10px;font-size:11px;font-weight:700;color:#1a7a43;background:#e8f8ee;border-radius:30px;padding:3px 10px}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="css3d"></div>
+
+<div class="ui topbar">
+  <div class="brand">
+    <span class="iso"><svg viewBox="0 0 24 24" fill="none" stroke="#6464ff" stroke-width="2" stroke-linecap="round" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.5"/></svg></span>
+    <span>Revenue<b>Hunt</b> · recorrido</span>
+  </div>
+  <div class="tag-real">Shop Quiz · componentes jugables</div>
+</div>
+
+<div class="ui roomlabel" id="roomlabel">
+  <div class="k" id="rl-k">Builder</div>
+  <h2 id="rl-t">El constructor</h2>
+  <p id="rl-p"></p>
+  <div class="count" id="rl-c"></div>
+</div>
+
+<div class="ui dock">
+  <div class="modeseg" id="modeseg">
+    <button data-mode="interactive" class="on">✦ Jugar</button>
+    <button data-mode="guided">▶ Tour</button>
+  </div>
+  <button class="nav-btn" id="prev" aria-label="Anterior">◀</button>
+  <div class="stepper" id="dots"></div>
+  <button class="nav-btn" id="next" aria-label="Siguiente">▶</button>
+</div>
+<div class="cue" id="cue"></div>
+<div class="hint">jugá el componente · movete con ◀ ▶</div>
+
+<template id="t-rail">
+  <div class="rail">
+    <div class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div>
+    <div class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M8 6h4a3 3 0 0 1 3 3M8 18h4a3 3 0 0 0 3-3"/></svg></div>
+    <div class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg></div>
+    <div class="r"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V5a1 1 0 0 1 1-1h11l-2.5 4L17.5 12H6"/></svg></div>
+    <div class="rh"><svg viewBox="0 0 24 24" fill="none" stroke="#e8432e" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3.5M12 19.5V23M1 12h3.5M19.5 12H23"/></svg></div>
+  </div>
+</template>
+
+<div id="screens">
+
+  <!-- ===== BUILDER ===== -->
+  <div class="screen" data-room="builder" data-rail="0">
+    <div class="sh-top">
+      <div class="sh-logo"><svg viewBox="0 0 24 24" fill="#1a1a1a"><path d="M15 4.5c-.2 0-.4.1-.5.2-.1-.3-.4-.6-.9-.6-1.3 0-2.6 1.6-3 3.2l-.9.3c-.3.1-.3.1-.4.4L7 19h7.5l1.4-13.9c0-.3-.2-.6-.9-.6zM12.5 5.2c-.4.1-.8.3-1.2.4.2-.8.7-1.6 1.3-1.9.1.4.1.9-.1 1.5z"/></svg></div>
+      <span class="sh-badge">Winter '25</span>
+      <div class="sh-search"><span>Search</span><kbd>Ctrl K</kbd></div>
+      <div class="sh-right"><span class="sh-ic">◷</span><span class="sh-ic">?</span><span class="sh-store"><b>D</b>Demos Store Staging ▾</span></div>
+    </div>
+    <div class="ab"><div class="qz"><span class="mn">☰</span>Test quiz</div><div class="ab-r"><span class="ic">⋯</span><span class="save">Save</span><span class="ic">✕</span></div></div>
+    <div class="wa"><div data-rail-slot></div><div class="room">
+      <div class="qpanel">
+        <div class="hd"><b>Questions</b><span class="pi">▦</span></div>
+        <div class="qtree"></div>
+        <div class="qadd" data-act="addq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add question</div>
+      </div>
+      <div class="prev"></div>
+      <div class="spanel"></div>
+    </div></div>
+  </div>
+
+  <!-- ===== WELCOME + add-block popover ===== -->
+  <div class="screen" data-room="welcome" data-rail="0">
+    <div class="sh-top">
+      <div class="sh-logo"><svg viewBox="0 0 24 24" fill="#1a1a1a"><path d="M15 4.5c-.2 0-.4.1-.5.2-.1-.3-.4-.6-.9-.6-1.3 0-2.6 1.6-3 3.2l-.9.3c-.3.1-.3.1-.4.4L7 19h7.5l1.4-13.9c0-.3-.2-.6-.9-.6z"/></svg></div>
+      <span class="sh-badge">Winter '25</span>
+      <div class="sh-search"><span>Search</span><kbd>Ctrl K</kbd></div>
+      <div class="sh-right"><span class="sh-ic">◷</span><span class="sh-ic">?</span><span class="sh-store"><b>D</b>Demos Store Staging ▾</span></div>
+    </div>
+    <div class="ab"><div class="qz"><span class="mn">☰</span>Test quiz</div><div class="ab-r"><span class="ic">⋯</span><span class="save">Save</span><span class="ic">✕</span></div></div>
+    <div class="wa"><div data-rail-slot></div><div class="room">
+      <div class="qpanel">
+        <div class="hd"><b>Questions</b><span class="pi">▦</span></div>
+        <div class="qtree"></div>
+        <div class="qadd" data-act="addq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add question</div>
+      </div>
+      <div class="prev"></div>
+      <div class="spanel"></div>
+    </div></div>
+  </div>
+
+  <!-- ===== INPUTS (text question) ===== -->
+  <div class="screen" data-room="inputs" data-rail="0">
+    <div class="sh-top">
+      <div class="sh-logo"><svg viewBox="0 0 24 24" fill="#1a1a1a"><path d="M15 4.5c-.2 0-.4.1-.5.2-.1-.3-.4-.6-.9-.6-1.3 0-2.6 1.6-3 3.2l-.9.3c-.3.1-.3.1-.4.4L7 19h7.5l1.4-13.9c0-.3-.2-.6-.9-.6z"/></svg></div>
+      <span class="sh-badge">Winter '25</span>
+      <div class="sh-search"><span>Search</span><kbd>Ctrl K</kbd></div>
+      <div class="sh-right"><span class="sh-ic">◷</span><span class="sh-ic">?</span><span class="sh-store"><b>D</b>Demos Store Staging ▾</span></div>
+    </div>
+    <div class="ab"><div class="qz"><span class="mn">☰</span>Test quiz</div><div class="ab-r"><span class="ic">⋯</span><span class="save">Save</span><span class="ic">✕</span></div></div>
+    <div class="wa"><div data-rail-slot></div><div class="room">
+      <div class="qpanel">
+        <div class="hd"><b>Questions</b><span class="pi">▦</span></div>
+        <div class="qtree"></div>
+        <div class="qadd" data-act="addq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add question</div>
+      </div>
+      <div class="prev"></div>
+      <div class="spanel"></div>
+    </div></div>
+  </div>
+
+  <!-- ===== DESIGN ===== -->
+  <div class="screen" data-room="design" data-rail="2">
+    <div class="sh-top">
+      <div class="sh-logo"><svg viewBox="0 0 24 24" fill="#1a1a1a"><path d="M15 4.5c-.2 0-.4.1-.5.2-.1-.3-.4-.6-.9-.6-1.3 0-2.6 1.6-3 3.2l-.9.3c-.3.1-.3.1-.4.4L7 19h7.5l1.4-13.9c0-.3-.2-.6-.9-.6z"/></svg></div>
+      <span class="sh-badge">Winter '25</span>
+      <div class="sh-search"><span>Search</span><kbd>Ctrl K</kbd></div>
+      <div class="sh-right"><span class="sh-ic">◷</span><span class="sh-ic">?</span><span class="sh-store"><b>D</b>Demos Store Staging ▾</span></div>
+    </div>
+    <div class="ab"><div class="qz"><span class="mn">☰</span>Test quiz</div><div class="ab-r"><span class="ic">⋯</span><span class="save">Save</span><span class="ic">✕</span></div></div>
+    <div class="wa"><div data-rail-slot></div><div class="room">
+      <div class="dpanel">
+        <div class="dtabs"><span class="on">Basic</span><span>Advanced</span></div>
+        <div class="dsec first">Font<span class="cv">⌄</span></div>
+        <div class="dsec">Primary colors<span class="cv">⌃</span></div>
+        <div class="swrow"><span class="sw" style="background:#aaaaaa"></span><div><b>Heading</b><span>#AAAAAA</span></div></div>
+        <div class="swrow"><span class="sw" style="background:#878787"></span><div><b>Text</b><span>#878787</span></div></div>
+        <div class="swrow"><span class="sw bbg" style="background:#6964ed"></span><div><b>Button background</b><span class="bbgv">#6964ED</span></div></div>
+        <div class="swrow"><span class="sw" style="background:#f5f3f7"></span><div><b>Selection card</b><span>#F5F3F7</span></div></div>
+        <div class="dsec">Background<span class="cv">⌃</span></div>
+        <div class="cpick">
+          <div class="grad"><div class="sq"></div><div class="hue"></div></div>
+          <div class="hexrow"><i class="bbg2"></i><input class="hexin" value="#6964ED" readonly/></div>
+          <div class="schemes">
+            <span class="sc on" data-color="#6964ED" style="background:#6964ED"></span>
+            <span class="sc" data-color="#6001D3" style="background:#6001D3"></span>
+            <span class="sc" data-color="#1f8f5f" style="background:#1f8f5f"></span>
+            <span class="sc" data-color="#e8432e" style="background:#e8432e"></span>
+            <span class="sc" data-color="#0d6efd" style="background:#0d6efd"></span>
+          </div>
+        </div>
+      </div>
+      <div class="prev bg">
+        <div class="quizcard">
+          <h2>Testing heading 1</h2>
+          <div class="ph">Please choose one</div>
+          <div class="opt on"><span class="rb"></span>Choice 1</div>
+          <div class="opt"><span class="rb"></span>Choice 2</div>
+          <div class="opt"><span class="rb"></span>Choice 3</div>
+        </div>
+      </div>
+      <div class="designinfo">
+        <h3>Design</h3>
+        <p>This section allows you to configure the design for your quiz. You can customize the design, sections, and slots to display the desired design to the users.</p>
+        <div class="dlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/></svg>Read more</div>
+        <div class="dlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>Watch tutorial</div>
+        <div class="cslab">Color scheme</div>
+        <div class="cscard">
+          <div class="csrow"><span class="aa">Aa<u></u></span><span class="csname">Lavender</span></div>
+          <div class="change">Change ⌄</div>
+        </div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ===== IMAGES modal ===== -->
+  <div class="screen" data-room="images" data-rail="0">
+    <div class="sh-top">
+      <div class="sh-logo"><svg viewBox="0 0 24 24" fill="#1a1a1a"><path d="M15 4.5c-.2 0-.4.1-.5.2-.1-.3-.4-.6-.9-.6-1.3 0-2.6 1.6-3 3.2l-.9.3c-.3.1-.3.1-.4.4L7 19h7.5l1.4-13.9c0-.3-.2-.6-.9-.6z"/></svg></div>
+      <span class="sh-badge">Winter '25</span>
+      <div class="sh-search"><span>Search</span><kbd>Ctrl K</kbd></div>
+      <div class="sh-right"><span class="sh-ic">◷</span><span class="sh-ic">?</span><span class="sh-store"><b>D</b>Demos Store Staging ▾</span></div>
+    </div>
+    <div class="ab"><div class="qz"><span class="mn">☰</span>Test quiz</div><div class="ab-r"><span class="ic">⋯</span><span class="save">Save</span><span class="ic">✕</span></div></div>
+    <div class="wa"><div data-rail-slot></div><div class="room" style="position:relative">
+      <div class="qpanel">
+        <div class="hd"><b>Questions</b><span class="pi">▦</span></div>
+        <div class="qtree"></div>
+        <div class="qadd" data-act="addq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add question</div>
+      </div>
+      <div class="prev"></div>
+      <div class="spanel"></div>
+      <div class="scrim"></div>
+      <div class="imodal">
+        <div class="mh"><b>Image</b><span class="x">✕</span></div>
+        <div class="mtabs"><span class="on">Add image</span><span>Messages</span></div>
+        <div class="igrid">
+          <div class="im" style="background:#d7e3c9"></div><div class="im" style="background:#cdd6e4"></div>
+          <div class="im" style="background:#e4d3c7"></div><div class="im" style="background:#20242b"></div>
+          <div class="im" style="background:#cfe6e2"></div><div class="im" style="background:#efe2b8"></div>
+          <div class="im" style="background:#e9c9d4"></div><div class="im" style="background:#c9d9ef"></div>
+          <div class="im" style="background:#d9d2ef"></div><div class="im" style="background:#f0d9c2"></div>
+          <div class="im" style="background:#c7e8d6"></div><div class="im" style="background:#e8d0c0"></div>
+          <div class="im" style="background:#d2d2d6"></div><div class="im" style="background:#bfe0ea"></div>
+          <div class="im" style="background:#efd3e0"></div><div class="im" style="background:#d6e7c6"></div>
+          <div class="im" style="background:#cdd6e4"></div><div class="im" style="background:#e4d9c7"></div>
+        </div>
+        <div class="mf"><span class="c">Cancel</span><span class="a">Select image</span></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ===== LOGIC graph ===== -->
+  <div class="screen" data-room="logic" data-rail="1">
+    <div class="sh-top">
+      <div class="sh-logo"><svg viewBox="0 0 24 24" fill="#1a1a1a"><path d="M15 4.5c-.2 0-.4.1-.5.2-.1-.3-.4-.6-.9-.6-1.3 0-2.6 1.6-3 3.2l-.9.3c-.3.1-.3.1-.4.4L7 19h7.5l1.4-13.9c0-.3-.2-.6-.9-.6z"/></svg></div>
+      <span class="sh-badge">Winter '25</span>
+      <div class="sh-search"><span>Search</span><kbd>Ctrl K</kbd></div>
+      <div class="sh-right"><span class="sh-ic">◷</span><span class="sh-ic">?</span><span class="sh-store"><b>D</b>Demos Store Staging ▾</span></div>
+    </div>
+    <div class="ab"><div class="qz"><span class="mn">☰</span>Test quiz · Conditional logic</div><div class="ab-r"><span class="ic">⋯</span><span class="save pub">Publish</span><span class="ic">✕</span></div></div>
+    <div class="wa"><div data-rail-slot></div><div class="room">
+      <div class="logic">
+        <div class="grid"></div>
+        <div class="flow">
+          <div class="node"><span class="ni">◳</span><div>Q1: Welcome to our quiz!</div></div>
+          <div class="edge"></div>
+          <div class="node sel"><span class="ni">▦</span><div><b>Q2:</b> Testing heading 1</div></div>
+          <div class="edge"></div>
+          <div class="node"><span class="ni">▤</span><div>Q3: Type your question heading here</div></div>
+          <div class="edge"></div>
+          <div class="node"><span class="ni">T</span><div>Q4: Tell me a little bit about yourself</div></div>
+          <div class="edge pending"></div>
+          <div class="node"><span class="ni">🛒</span><div>R1: Results page 1</div></div>
+        </div>
+        <div class="zoom"><i>+</i><i>−</i><i>⛶</i></div>
+        <div class="mini"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- ===== STOREFRONT · playable quiz ===== -->
+  <div class="screen store" data-room="play" data-rail="-1">
+    <div class="stnav"><div class="lg">LUNARA</div><a>Mujer</a><a>Hombre</a><a>Novedades</a><a>Sale</a><div class="r"><span>🔍</span><span>♡</span><span>🛍 0</span></div></div>
+    <span class="rhchip">● Shop Quiz</span>
+    <div class="collection">
+      <div class="ccard"><div class="im"></div><div class="cap"><b>Linen Wrap Dress</b><span>$128</span></div></div>
+      <div class="ccard"><div class="im"></div><div class="cap"><b>Wide-leg Trousers</b><span>$96</span></div></div>
+      <div class="ccard"><div class="im"></div><div class="cap"><b>Leather Mule</b><span>$140</span></div></div>
+      <div class="ccard"><div class="im"></div><div class="cap"><b>Knit Cardigan</b><span>$84</span></div></div>
+    </div>
+    <div class="dim"></div>
+    <div class="qpop">
+      <div class="qpt"><span class="qpbrand"><span class="d">◉</span>Shop Quiz</span><span class="qpx">✕</span></div>
+      <div class="qpbar"><span></span></div>
+      <div class="qpq"></div>
+      <div class="qpsub" style="display:none"></div>
+      <div class="qpbody"></div>
+      <div class="qpnav"><span class="back">← Back</span><span class="qpnext">Next →</span></div>
+      <div class="qpstep"></div>
+    </div>
+  </div>
+
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+
+// Each room is a faithful, PLAYABLE recreation of the real Shop Quiz UI. Clicking a
+// control acts inside the component (no camera jump). You move between rooms with the
+// arrows / stepper, or let the Tour autoplay the camera.
+const ROOMS = [
+  { id:'builder', k:'★ Joya de la corona', t:'El constructor de quiz',
+    p:'Jugá el editor: elegí opciones, sumá choices o preguntas y cambiá la pregunta seleccionada — todo en vivo.' },
+  { id:'welcome', k:'Pantalla de inicio', t:'Bienvenida y bloques',
+    p:'Abrí la librería de bloques e insertá Choices, Inputs, Messages o Contact info en la pregunta.' },
+  { id:'inputs',  k:'Captura de datos', t:'Preguntas de texto',
+    p:'Jugá el editor en una pregunta de captura: activá “Required”, cambiá el placeholder o sumá bloques de texto.' },
+  { id:'design',  k:'Tema y diseño', t:'El editor de diseño',
+    p:'Elegí un color y mirá cómo se repinta el quiz en vivo — acá y en la tienda.' },
+  { id:'images',  k:'Medios', t:'Biblioteca de imágenes',
+    p:'Elegí una imagen y aplicala: el selector de Shopify para ilustrar preguntas y respuestas.' },
+  { id:'logic',   k:'Flujo', t:'Lógica condicional',
+    p:'Seleccioná nodos del grafo y publicá el quiz; cada respuesta ramifica el camino del cliente.' },
+  { id:'play',    k:'Storefront · el shopper', t:'Jugá el quiz',
+    p:'El quiz publicado en la tienda: respondé las preguntas y mirá las recomendaciones que arma.' },
+];
+const CUES = {
+  builder:'Elegí una opción, “Add choice” o “Add question”',
+  welcome:'Tocá un bloque para insertarlo',
+  inputs:'Activá “Required” o sumá un bloque de texto',
+  design:'Elegí un color: el quiz se repinta',
+  images:'Elegí una imagen y “Select image”',
+  logic:'Tocá un nodo o “Publish”',
+  play:'Respondé y tocá “Next”',
+};
+
+const railTpl = document.getElementById('t-rail');
+document.querySelectorAll('#screens .screen').forEach(sc=>{
+  const slot = sc.querySelector('[data-rail-slot]'); if(!slot) return;
+  const rail = railTpl.content.firstElementChild.cloneNode(true);
+  const active = +sc.dataset.rail;
+  rail.querySelectorAll('.r').forEach((r,i)=>{ if(i===active) r.classList.add('on'); });
+  slot.replaceWith(rail);
+});
+
+const SCREEN_SCALE = 0.0092;
+const SW = 1180*SCREEN_SCALE, SH = 742*SCREEN_SCALE;
+
+const glr = new THREE.WebGLRenderer({canvas:document.getElementById('bg'), antialias:true, alpha:true});
+glr.setPixelRatio(Math.min(devicePixelRatio,2));
+const cssr = new CSS3DRenderer();
+document.getElementById('css3d').appendChild(cssr.domElement);
+
+const sceneGL = new THREE.Scene();
+sceneGL.fog = new THREE.FogExp2(0x070610, 0.018);
+const sceneCSS = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 0.1, 600);
+
+(function(){
+  const n=420,pos=new Float32Array(n*3);
+  for(let i=0;i<n;i++){pos[i*3]=(Math.random()-.5)*140;pos[i*3+1]=(Math.random()-.5)*65;pos[i*3+2]=(Math.random()-.5)*200;}
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  sceneGL.add(new THREE.Points(g,new THREE.PointsMaterial({color:0x8b7bff,size:.1,transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false})));
+})();
+sceneGL.add(new THREE.AmbientLight(0x2a2a66,.9));
+const key=new THREE.DirectionalLight(0xa0a8ff,2.2); key.position.set(6,10,8); sceneGL.add(key);
+const rim=new THREE.PointLight(0x6464ff,48,100); rim.position.set(-8,2,6); sceneGL.add(rim);
+
+const screenObjs = ROOMS.map(r=>{
+  const el = document.querySelector('#screens [data-room="'+r.id+'"]').cloneNode(true);
+  const o = new CSS3DObject(el); o.scale.setScalar(SCREEN_SCALE); sceneCSS.add(o); return o;
+});
+
+const env = new THREE.Group(); sceneGL.add(env);
+function frameMesh(w,h){
+  const g=new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({color:0x171346,transparent:true,opacity:.5}));
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(w,h)), new THREE.LineBasicMaterial({color:0x6464ff,transparent:true,opacity:.5})));
+  return g;
+}
+
+const DIST=13.5, N=ROOMS.length, GAP=15;
+let stations=[];
+(function build(){
+  // Every room sits on the SAME z=0 plane, spread sideways along X. CSS3DRenderer hit-testing
+  // silently breaks for objects at a non-zero absolute Z — only the z=0 room stayed clickable —
+  // so the corridor runs sideways, not into depth: every room is clickable, the camera pans.
+  const layout = ROOMS.map((_,i)=>{ const side=i%2?1:-1; return {pos:new THREE.Vector3((i-(N-1)/2)*GAP, 0.4, 0), ry:side*-0.26}; });
+  const rowW=(N-1)*GAP;
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(rowW+70,80),new THREE.MeshStandardMaterial({color:0x100e24,roughness:.35,metalness:.45}));
+  floor.rotation.x=-Math.PI/2; floor.position.set(0,-4.2,-8); env.add(floor);
+  const roomStations = layout.map((L,i)=>{
+    const o=screenObjs[i]; o.position.copy(L.pos); o.rotation.set(0,L.ry,0);
+    const n=new THREE.Vector3(Math.sin(L.ry),0,Math.cos(L.ry));
+    const fr=frameMesh(SW+0.5,SH+0.5); fr.position.copy(L.pos).addScaledVector(n,-0.04); fr.rotation.set(0,L.ry,0); env.add(fr);
+    return { pos:L.pos.clone().addScaledVector(n, DIST), target:L.pos.clone(), room:i };
+  });
+  const ov={pos:new THREE.Vector3(0,14,96), target:new THREE.Vector3(0,-1,0)};
+  stations = [{pos:ov.pos, target:ov.target, overview:true}, ...roomStations];
+})();
+
+// A CSS3D screen lives on its own GPU layer; with the camera static, an inner DOM edit (adding a
+// block, picking an option, toggling a setting) is NOT re-rastered and stays invisible until the
+// layer's texture is invalidated. An opacity OR transform nudge does not do it — both are composited
+// from the cached texture. Only a LAYOUT change re-rasters. So after any click inside a screen, flip
+// the element out of and back into layout: the forced reflow (offsetHeight) invalidates the texture
+// and the restore re-rasters it with the new DOM. It is synchronous, so no intermediate frame paints
+// and there is no flicker; the inline transform CSS3DRenderer set is untouched, so position holds.
+// Two mechanisms, for certainty: (a) a synchronous reflow (display out/in) that invalidates the
+// layer's texture right away, and (b) a few frames of sub-pixel camera jitter (repaintKick) so the
+// render loop rewrites the transform and the compositor re-rasters even if (a) is skipped. Together
+// they cover both a static-camera browser and this headless pane.
+let repaintKick=0;
+function forceRepaint(node){ const d=node.style.display; node.style.display='none'; void node.offsetHeight; node.style.display=d; repaintKick=6; }
+screenObjs.forEach(o=>o.element.addEventListener('click', ()=>{ setTimeout(()=>forceRepaint(o.element), 0); }, true));
+
+// ---------- navigation state ----------
+let mode='interactive', idx=0;
+const triggers = {}; // roomId -> element to softly highlight in play mode
+const camPos=new THREE.Vector3(), camTarget=new THREE.Vector3();
+const goalPos=new THREE.Vector3(), goalTarget=new THREE.Vector3();
+const rl_k=document.getElementById('rl-k'),rl_t=document.getElementById('rl-t'),rl_p=document.getElementById('rl-p'),rl_c=document.getElementById('rl-c');
+const dots=document.getElementById('dots'), cue=document.getElementById('cue');
+
+let autoTimer=null;
+function stopAuto(){ if(autoTimer){ clearTimeout(autoTimer); autoTimer=null; } }
+function scheduleAuto(){
+  stopAuto();
+  if(mode!=='guided') return;
+  const dwell = stations[idx].overview ? 2800 : 4600;
+  autoTimer=setTimeout(()=>{ goTo((idx+1)%stations.length); }, dwell);
+}
+function goTo(i, instant){
+  idx=(i+stations.length)%stations.length;
+  goalPos.copy(stations[idx].pos); goalTarget.copy(stations[idx].target);
+  if(instant){ camPos.copy(goalPos); camTarget.copy(goalTarget); }
+  updateLabel(); armControls(); scheduleAuto();
+}
+function updateLabel(){
+  const st=stations[idx];
+  if(st.overview){ rl_k.textContent='Recorrido'; rl_t.textContent='Shop Quiz por dentro'; rl_p.textContent='Cada sala es un componente jugable del app. Tocá sus controles; movete con las flechas o dejá que el Tour recorra solo.'; rl_c.innerHTML='Vista general'; }
+  else { const r=ROOMS[st.room]; rl_k.textContent=r.k; rl_t.textContent=r.t; rl_p.textContent=r.p; rl_c.innerHTML='Sala <b>'+(st.room+1)+'</b> / '+ROOMS.length; }
+  [...dots.children].forEach((d,i)=>d.classList.toggle('on', !st.overview && i===st.room));
+  screenObjs.forEach((o,i)=>o.element.classList.toggle('active-room', !st.overview && i===st.room));
+}
+function armControls(){
+  document.querySelectorAll('#css3d .pulse').forEach(e=>e.classList.remove('pulse'));
+  cue.classList.remove('show');
+  const st=stations[idx];
+  if(st.overview || mode!=='interactive') return;
+  const r=ROOMS[st.room], tg=triggers[r.id];
+  if(tg){ tg.classList.add('pulse'); }
+  cue.textContent=CUES[r.id]; cue.classList.add('show');
+}
+
+for(let i=0;i<ROOMS.length;i++){
+  const d=document.createElement('div'); d.className='stp'; d.textContent=(i+1);
+  d.title=ROOMS[i].t; d.onclick=()=>goTo(i+1, true); dots.appendChild(d);
+}
+
+// ---------- live accent ----------
+function setAccent(hex){
+  document.documentElement.style.setProperty('--quiz', hex);
+  screenObjs.forEach(o=>{
+    const bbg=o.element.querySelector('.bbg'); if(bbg) bbg.style.background=hex;
+    const v=o.element.querySelector('.bbgv'); if(v) v.textContent=hex.toUpperCase();
+    const h=o.element.querySelector('.hexin'); if(h) h.value=hex.toUpperCase();
+  });
+}
+
+// ---------- playable storefront quiz ----------
+const QUIZ=[
+  {q:"What are you shopping for?", opts:[["◷","Everyday basics"],["✦","Statement pieces"],["▣","Workwear"],["❀","A special occasion"]]},
+  {q:"What's your style?",         opts:[["◐","Minimal"],["✸","Bold"],["◼","Classic"],["❀","Cozy"]]},
+  {q:"Pick your palette",          opts:[["○","Neutrals"],["✦","Brights"],["❀","Pastels"],["◼","Monochrome"]]},
+];
+const RESULTS=`<div class="recgrid">
+  <div class="rec"><div class="im"><svg viewBox="0 0 120 170"><path d="M45 20 Q60 10 75 20 L82 42 Q72 48 72 56 L86 150 Q60 162 34 150 L48 56 Q48 48 38 42 Z" fill="#b9b9ff"/><circle cx="60" cy="14" r="9" fill="var(--quiz)"/></svg></div><div class="rb2"><div class="nm">Linen Wrap Dress</div><div class="pr">$128.00</div><span class="mt">96% match</span></div></div>
+  <div class="rec"><div class="im"><svg viewBox="0 0 120 170"><rect x="40" y="26" width="40" height="120" rx="8" fill="#a9d8ff"/></svg></div><div class="rb2"><div class="nm">Wide-leg Trousers</div><div class="pr">$96.00</div><span class="mt">91% match</span></div></div>
+  <div class="rec"><div class="im"><svg viewBox="0 0 120 170"><path d="M34 60 Q60 40 86 60 L82 150 L38 150 Z" fill="#c7c0ff"/></svg></div><div class="rb2"><div class="nm">Knit Cardigan</div><div class="pr">$84.00</div><span class="mt">88% match</span></div></div>
+</div>`;
+function wirePlay(el){
+  let i=0; const chosen=[]; let done=false;
+  const bar=el.querySelector('.qpbar span'), q=el.querySelector('.qpq'), sub=el.querySelector('.qpsub'),
+        body=el.querySelector('.qpbody'), step=el.querySelector('.qpstep'),
+        next=el.querySelector('.qpnext'), back=el.querySelector('.qpnav .back');
+  function renderQ(){
+    done=false; sub.style.display='none';
+    const Q=QUIZ[i];
+    q.textContent=Q.q;
+    body.className='qpbody qpopts';
+    body.innerHTML=Q.opts.map((o,k)=>`<div class="qpopt${chosen[i]===k?' on':''}" data-k="${k}"><span class="ic">${o[0]}</span>${o[1]}</div>`).join('');
+    body.querySelectorAll('.qpopt').forEach(op=>op.addEventListener('click',()=>{
+      body.querySelectorAll('.qpopt').forEach(x=>x.classList.remove('on'));
+      op.classList.add('on'); chosen[i]=+op.dataset.k; next.classList.add('ready');
+    }));
+    bar.style.width=(i/(QUIZ.length))*100+'%';
+    step.textContent='Question '+(i+1)+' of '+QUIZ.length;
+    next.textContent = i===QUIZ.length-1 ? 'See results →' : 'Next →';
+    next.classList.toggle('ready', chosen[i]!=null);
+    back.textContent='← Back'; back.style.visibility = i===0?'hidden':'visible';
+  }
+  function renderResults(){
+    done=true; bar.style.width='100%';
+    q.textContent='Your matches'; sub.style.display=''; sub.textContent='Based on your answers · 3 products picked for you';
+    body.className='qpbody'; body.innerHTML=RESULTS;
+    step.textContent=''; next.textContent='Add all to cart →'; next.classList.add('ready');
+    back.textContent='↻ Start over'; back.style.visibility='visible';
+  }
+  next.addEventListener('click',()=>{
+    if(done) return;
+    if(chosen[i]==null) return;
+    if(i<QUIZ.length-1){ i++; renderQ(); } else { renderResults(); }
+  });
+  back.addEventListener('click',()=>{
+    if(done){ i=0; chosen.length=0; renderQ(); return; }
+    if(i>0){ i--; renderQ(); }
+  });
+  renderQ();
+}
+
+// ---------- shared faithful Shop Quiz editor (reused by the Builder and Welcome rooms) ----------
+const ED_DD='<span class="dd">⋯</span>';
+const ED_IMG='<div class="flab">Image upload</div><div class="drop"><span class="selimg">Select image</span></div>';
+const ED_TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>';
+const ED_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>';
+const ED_LIB=[
+  {g:'Choices', items:[['☰','Multiple choice','choice'],['▦','Image choice','choice']]},
+  {g:'Inputs', items:[['T','Short text','short'],['¶','Long text','long']]},
+  {g:'Messages', items:[['✦','Welcome message','welcomeblk'],['♥','Thank you message','thanks'],['”','Statement','statement']]},
+  {g:'Contact info', items:[['◉','Name','name'],['@','Email address','email'],['☎','Phone number','phone']]},
+];
+const ED_META={ choice:{icon:'☰',label:'Multiple choice'}, short:{icon:'T',label:'Short text'}, long:{icon:'¶',label:'Long text'}, statement:{icon:'”',label:'Statement'}, thanks:{icon:'♥',label:'Thank you message'}, welcomeblk:{icon:'✦',label:'Welcome message'}, name:{icon:'◉',label:'Name'}, email:{icon:'@',label:'Email address'}, phone:{icon:'☎',label:'Phone number'} };
+const ED_SET={
+  question:()=>`<div class="sh">Question settings${ED_DD}</div>${ED_IMG}<div class="srow">Custom CSS code<span class="cv">⌄</span></div><div class="srow">Custom JS code<span class="cv">⌄</span></div><div class="srow">Advanced settings<span class="cv">⌄</span></div><div class="srow idr">Question ID<span>-q 7191197b</span></div><div class="removeq">${ED_TRASH}Remove question</div>`,
+  choice:(l)=>`<div class="sh">Choice settings${ED_DD}</div><div class="flab">Choice label</div><div class="tin">${l}</div><div class="flab" style="margin-top:12px">Image upload</div><div class="drop"><span class="selimg">Select image</span></div><div class="srow">Custom value<span class="cv">⌄</span></div><div class="srow">Conditional logic<span class="cv">⌄</span></div><div class="removeq">${ED_TRASH}Remove choice</div>`,
+  block:()=>`<div class="sh">Multiple choice${ED_DD}</div><div class="tset"><div class="trow" style="border-top:0">Required<span class="toggle off"></span></div><div class="trow">Multiple selections<span class="toggle off"></span></div><div class="trow">Randomize order<span class="toggle off"></span></div></div><div class="flab" style="margin-top:12px">Min selections</div><div class="tin">1</div><div class="flab" style="margin-top:10px">Max selections</div><div class="tin">No limit</div>`,
+  heading:(l)=>`<div class="sh">Heading settings${ED_DD}</div><div class="flab">Heading text</div><div class="tin">${l}</div><div class="srow" style="margin-top:12px">Alignment<span class="cv">⌄</span></div><div class="srow">Custom CSS code<span class="cv">⌄</span></div>`,
+  text:()=>`<div class="sh">Text settings${ED_DD}</div><div class="tset"><div class="trow" style="border-top:0">Required<span class="toggle off"></span></div><div class="trow">Multiple lines<span class="toggle off"></span></div></div><div class="flab" style="margin-top:12px">Placeholder</div><div class="tin">Type your answer here</div>`,
+  input:(l)=>`<div class="sh">${l} settings${ED_DD}</div><div class="tset"><div class="trow" style="border-top:0">Required<span class="toggle off"></span></div></div><div class="flab" style="margin-top:12px">Placeholder</div><div class="tin">Type your answer here</div>`,
+  welcome:()=>`<div class="sh">Welcome settings${ED_DD}</div><div class="flab">Button label</div><div class="tin">Start</div><div class="srow" style="margin-top:8px">Custom CSS code<span class="cv">⌄</span></div><div class="srow">Advanced settings<span class="cv">⌄</span></div>`,
+};
+function initEditor(el, opts){
+  opts=opts||{};
+  const q=s=>el.querySelector(s), prev=q('.prev'), spanel=q('.spanel'), tree=q('.qtree');
+  const MODEL={
+    welcome:{title:'Welcome to our quiz!', text:'This quiz is a great way to test your knowledge and get to know your customers better.'},
+    questions:[
+      {title:'Testing heading', blocks:[{kind:'heading'},{kind:'text'},{kind:'choice',choices:['Hydrogen','Choice 2','Choice 3']}]},
+      {title:"What's your style?", blocks:[{kind:'heading'},{kind:'text'},{kind:'choice',choices:['Minimal','Bold','Classic']}]},
+    ],
+  };
+  // The inputs room opens on a lead-capture question (a short-text input) so its settings show
+  // Required / Placeholder — the same live editor, focused on data capture.
+  if(opts.start==='inputs') MODEL.questions.unshift({title:'Tell me about yourself', blocks:[{kind:'heading'},{kind:'short'}]});
+  let sel = opts.start==='welcome' ? {node:'welcome'}
+          : opts.start==='inputs' ? {node:'input', qi:0, bi:1}
+          : {node:'question',qi:0};
+  let pvPick=null, libFor=null;
+  const selIs=(node,qi,bi,ci)=>sel.node===node&&(qi===undefined||sel.qi===qi)&&(bi===undefined||sel.bi===bi)&&(ci===undefined||sel.ci===ci);
+  const lib=document.createElement('div'); lib.className='blockpop'; lib.style.display='none';
+  lib.innerHTML=ED_LIB.map(sec=>`<div class="g">${sec.g}</div>`+sec.items.map(it=>`<div class="bi" data-kind="${it[2]}"><span class="d">${it[0]}</span>${it[1]}</div>`).join('')).join('');
+  q('.qpanel').appendChild(lib);
+  lib.querySelectorAll('.bi').forEach(it=>it.addEventListener('click',()=>{ insertBlock(libFor, it.dataset.kind); lib.style.display='none'; libFor=null; }));
+  function hideLib(){ lib.style.display='none'; libFor=null; }
+  function insertBlock(qi, kind){
+    if(qi==null) qi=0; const Q=MODEL.questions[qi];
+    if(kind==='choice'){ Q.blocks.push({kind:'choice',choices:['Choice 1','Choice 2']}); sel={node:'block',qi,bi:Q.blocks.length-1}; }
+    else { Q.blocks.push({kind}); sel={node:'input',qi,bi:Q.blocks.length-1}; }
+    refresh();
+  }
+  function renderSettings(type,label){ spanel.innerHTML=ED_SET[type](label); spanel.querySelectorAll('.toggle').forEach(t=>t.addEventListener('click',()=>t.classList.toggle('off'))); }
+  function renderPreview(){
+    // The preview always mirrors the selected node: the Welcome node shows the branded start screen,
+    // any question/block shows that question. Selecting or inserting a block moves the preview to it,
+    // so the centre screen always reflects what the editor is pointing at.
+    if(sel.node==='welcome'){
+      prev.className='prev bg';
+      prev.innerHTML=`<div class="quizcard"><h2>${MODEL.welcome.title}</h2><div class="ph">${MODEL.welcome.text}</div><span class="startbtn">Start</span></div><div class="pfoot"><span class="pc">0% complete</span><div class="parrows"><i>▲</i><i>▼</i></div></div>`;
+      const sb=prev.querySelector('.startbtn'); if(sb) sb.addEventListener('click',()=>{ sel={node:'question',qi:0}; pvPick=null; refresh(); });
+      return;
+    }
+    const Q=MODEL.questions[sel.qi];
+    prev.className='prev';
+    // Render EVERY block of the question in order, so inserting a block actually appears on the screen
+    // (not just in the tree). The block being edited is outlined so you can see what you just added.
+    const MSG={ statement:'Your statement text goes here.', thanks:'Thank you for completing the quiz!', welcomeblk:'Welcome — let’s find your match.' };
+    const FIELD={ short:'Type your answer here', long:'Type your answer here', name:'Your name', email:'you@email.com', phone:'Your phone number' };
+    let body='';
+    Q.blocks.forEach((b,bi)=>{
+      const hot = (bi===sel.bi && sel.node!=='question') ? ' pvsel' : '';
+      if(b.kind==='heading')      body+=`<h2 class="pv-h${hot}">${Q.title}</h2>`;
+      else if(b.kind==='text')    body+=`<div class="ph${hot}">Type your question text here</div>`;
+      else if(b.kind==='choice')  body+=`<div class="pv-opts${hot}">`+b.choices.map((c,ci)=>`<div class="opt${pvPick===bi+':'+ci?' on':''}" data-bi="${bi}" data-ci="${ci}"><span class="rb"></span>${c}</div>`).join('')+`</div>`;
+      else if(b.kind==='long')    body+=`<div class="txtfield${hot}" style="min-height:74px">Type your answer here</div>`;
+      else if(MSG[b.kind])        body+=`<div class="ph${hot}">${MSG[b.kind]}</div>`;
+      else if(FIELD[b.kind])      body+=`<div class="txtfield${hot}">${FIELD[b.kind]}</div>`;
+    });
+    if(!body) body=`<div class="ph">Add a block to build this question</div>`;
+    prev.innerHTML=`<div class="quizcard">${body}</div><div class="pfoot"><span class="pc">0% complete</span><div class="parrows"><i>▲</i><i>▼</i></div></div>`;
+    prev.querySelectorAll('.opt').forEach(op=>op.addEventListener('click',()=>{ pvPick=op.dataset.bi+':'+op.dataset.ci; prev.querySelectorAll('.opt').forEach(x=>x.classList.remove('on')); op.classList.add('on'); }));
+  }
+  function renderTree(){
+    let h=`<div class="qrow qhead${sel.node==='welcome'?' sel':''}" data-node="welcome"><span class="cv">›</span><span class="ti">◳</span>${MODEL.welcome.title}</div>`;
+    MODEL.questions.forEach((Q,qi)=>{
+      const exp=sel.node!=='welcome'&&sel.qi===qi;
+      h+=`<div class="qrow qhead${exp&&sel.node==='question'?' sel':''}" data-node="question" data-qi="${qi}"><span class="cv">${exp?'⌄':'›'}</span><span class="ti">▦</span>Q${qi+1}: ${Q.title}<span class="tr">🗑</span></div>`;
+      if(exp){
+        Q.blocks.forEach((b,bi)=>{
+          if(b.kind==='heading') h+=`<div class="qrow leaf${selIs('heading',qi,bi)?' sel':''}" data-node="heading" data-qi="${qi}" data-bi="${bi}"><span class="ti">T</span>${Q.title}</div>`;
+          else if(b.kind==='text') h+=`<div class="qrow leaf${selIs('text',qi,bi)?' sel':''}" data-node="text" data-qi="${qi}" data-bi="${bi}"><span class="ti">▤</span>Type your question text here</div>`;
+          else if(b.kind==='choice'){
+            h+=`<div class="qrow leaf${selIs('block',qi,bi)?' sel':''}" data-node="block" data-qi="${qi}" data-bi="${bi}"><span class="ti">☰</span>Multiple choice</div>`;
+            b.choices.forEach((c,ci)=>{ h+=`<div class="qrow copt${selIs('choice',qi,bi,ci)?' sel':''}" data-node="choice" data-qi="${qi}" data-bi="${bi}" data-ci="${ci}">${c}</div>`; });
+            h+=`<div class="qadd i1" data-act="addchoice" data-qi="${qi}" data-bi="${bi}">${ED_PLUS}Add choice</div>`;
+          } else { const m=ED_META[b.kind]; h+=`<div class="qrow leaf${selIs('input',qi,bi)?' sel':''}" data-node="input" data-qi="${qi}" data-bi="${bi}"><span class="ti">${m.icon}</span>${m.label}</div>`; }
+        });
+        h+=`<div class="qadd i2${opts.lockAddBlock?' locked':''}" data-act="addblock" data-qi="${qi}">${ED_PLUS}Add block</div>`;
+      }
+    });
+    tree.innerHTML=h;
+    tree.querySelectorAll('.qrow').forEach(r=>r.addEventListener('click',()=>{
+      hideLib();
+      const node=r.dataset.node, qi=r.dataset.qi!==undefined?+r.dataset.qi:undefined;
+      if(qi!==undefined && qi!==sel.qi) pvPick=null;
+      sel={node}; if(qi!==undefined) sel.qi=qi; if(r.dataset.bi!==undefined) sel.bi=+r.dataset.bi; if(r.dataset.ci!==undefined) sel.ci=+r.dataset.ci;
+      refresh();
+    }));
+    tree.querySelectorAll('.qadd[data-act="addchoice"]').forEach(a=>a.addEventListener('click',()=>{
+      const qi=+a.dataset.qi, bi=+a.dataset.bi, blk=MODEL.questions[qi].blocks[bi];
+      blk.choices.push('Choice '+(blk.choices.length+1)); sel={node:'choice',qi,bi,ci:blk.choices.length-1}; refresh();
+    }));
+    if(!opts.lockAddBlock) tree.querySelectorAll('.qadd[data-act="addblock"]').forEach(a=>a.addEventListener('click',(ev)=>{
+      ev.stopPropagation(); const qi=+a.dataset.qi;
+      if(libFor===qi){ hideLib(); } else { libFor=qi; lib.style.display=''; }
+    }));
+  }
+  function settingsFor(){
+    if(sel.node==='welcome') return ['welcome',''];
+    const Q=MODEL.questions[sel.qi];
+    switch(sel.node){
+      case 'choice':  return ['choice', Q.blocks[sel.bi].choices[sel.ci]];
+      case 'block':   return ['block',''];
+      case 'heading': return ['heading', Q.title];
+      case 'text':    return ['text',''];
+      case 'input':   return ['input', ED_META[Q.blocks[sel.bi].kind].label];
+      default:        return ['question',''];
+    }
+  }
+  function refresh(){ renderTree(); renderPreview(); const [t,l]=settingsFor(); renderSettings(t,l); }
+  q('[data-act="addq"]').addEventListener('click',()=>{ MODEL.questions.push({title:'New question', blocks:[{kind:'heading'},{kind:'text'},{kind:'choice',choices:['Choice 1','Choice 2','Choice 3']}]}); sel={node:'question',qi:MODEL.questions.length-1}; pvPick=null; refresh(); });
+  refresh();
+  if(opts.openLib){ libFor=0; lib.style.display=''; }
+  return opts.openLib ? lib : q('[data-act="addq"]');
+}
+
+// ---------- in-place wiring per room ----------
+function toast(host,msg){
+  const t=document.createElement('div'); t.className='toast'; t.textContent=msg; host.appendChild(t);
+  setTimeout(()=>t.remove(),2600);
+}
+screenObjs.forEach((o,ri)=>{
+  const el=o.element, room=ROOMS[ri].id, q=(s)=>el.querySelector(s);
+
+  if(room==='builder'){ triggers.builder = initEditor(el, {start:'q0', lockAddBlock:true}); }
+
+  if(room==='welcome'){ triggers.welcome = initEditor(el, {start:'welcome', openLib:true}); }
+
+  if(room==='inputs'){ triggers.inputs = initEditor(el, {start:'inputs'}); }
+
+  if(room==='design'){
+    q('.schemes').querySelectorAll('.sc').forEach(sc=>sc.addEventListener('click',()=>{
+      q('.schemes').querySelectorAll('.sc').forEach(s=>s.classList.remove('on')); sc.classList.add('on'); setAccent(sc.dataset.color);
+    }));
+    el.querySelectorAll('.dtabs span').forEach(tb=>tb.addEventListener('click',()=>{ el.querySelectorAll('.dtabs span').forEach(x=>x.classList.remove('on')); tb.classList.add('on'); }));
+    triggers.design=q('.schemes');
+  }
+
+  if(room==='images'){
+    initEditor(el, {start:'q0'});                 // the live editor runs behind the picker
+    const modal=q('.imodal'), scrim=q('.scrim');
+    const tiles=el.querySelectorAll('.igrid .im'); let picked=null;
+    tiles.forEach(im=>im.addEventListener('click',()=>{ tiles.forEach(x=>x.classList.remove('pick')); im.classList.add('pick'); picked=im; }));
+    const close=(apply)=>{ modal.style.display='none'; scrim.style.display='none';
+      if(apply&&picked){ const drop=q('.spanel .drop'); if(drop){ drop.innerHTML=''; drop.style.background=getComputedStyle(picked).backgroundColor; drop.style.borderStyle='solid'; drop.style.borderColor='#e0e0e0'; } } };
+    q('.imodal .mf .a').addEventListener('click',()=>close(true));
+    q('.imodal .mf .c').addEventListener('click',()=>close(false));
+    q('.imodal .mh .x').addEventListener('click',()=>close(false));
+    // the editor re-renders its settings (and the Select image button), so delegate the re-open.
+    el.addEventListener('click',e=>{ if(e.target.closest('.selimg')){ modal.style.display=''; scrim.style.display=''; } });
+    triggers.images=q('.imodal .mf .a');
+  }
+
+  if(room==='logic'){
+    el.querySelectorAll('.node').forEach(n=>n.addEventListener('click',()=>{ el.querySelectorAll('.node').forEach(x=>x.classList.remove('sel')); n.classList.add('sel'); const e=q('.edge.pending'); if(e) e.classList.remove('pending'); }));
+    const pub=q('.save.pub');
+    pub.addEventListener('click',()=>{ const e=q('.edge.pending'); if(e) e.classList.remove('pending'); pub.textContent='Published ✓'; toast(q('.logic'),'Quiz publicado — ya se juega en la tienda'); });
+    triggers.logic=pub;
+  }
+
+  if(room==='play'){ wirePlay(el); triggers.play=q('.qpnav .qpnext'); }
+});
+
+// ---------- mode toggle + nav ----------
+document.getElementById('modeseg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  mode=b.dataset.mode;
+  [...e.currentTarget.children].forEach(x=>x.classList.toggle('on',x===b));
+  armControls();
+  if(mode==='guided') scheduleAuto(); else stopAuto();
+});
+// Manual navigation snaps straight to the room, perfectly framed (the smooth fly is cinematic for
+// the Tour but, mid-flight, a CSS3D room reads as off-centre and cut off — so only the Tour flies).
+document.getElementById('prev').onclick=()=>goTo(idx-1, true);
+document.getElementById('next').onclick=()=>goTo(idx+1, true);
+addEventListener('keydown',e=>{ if(e.key==='ArrowLeft')goTo(idx-1, true); if(e.key==='ArrowRight')goTo(idx+1, true); });
+
+goTo(1, true); // open on the builder — the crown jewel
+
+function loop(){
+  requestAnimationFrame(loop);
+  camPos.lerp(goalPos,0.08); camTarget.lerp(goalTarget,0.08);
+  // snap on arrival: a never-settling lerp leaves the room drifting a hair off, and a CSS3D
+  // element that is a hair off head-on fails pointer hit-testing in its centre — so land it exactly.
+  if(camPos.distanceTo(goalPos)<0.02) camPos.copy(goalPos);
+  if(camTarget.distanceTo(goalTarget)<0.02) camTarget.copy(goalTarget);
+  camera.position.copy(camPos); camera.lookAt(camTarget);
+  if(repaintKick>0){ camera.position.x += (repaintKick&1?0.004:-0.004); repaintKick--; }
+  glr.render(sceneGL,camera); cssr.render(sceneCSS,camera);
+}
+function resize(){
+  glr.setSize(innerWidth,innerHeight); cssr.setSize(innerWidth,innerHeight);
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize); resize(); loop();
+</script>
+</body>
+</html>

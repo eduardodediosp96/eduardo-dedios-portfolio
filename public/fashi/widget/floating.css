@@ -1,0 +1,35 @@
+/* Verbatim copy of extensions/fashi-try-on/assets/floating.css (shopify-fashi). Tour adaptations live in tour-adapt.css. */
+/* Floating responsibility: the app-embed floating variant layout. The glass
+   colors come from the token overrides in tokens.css; here only the fixed
+   position and the float-specific extras. It renders at the body level, so
+   position:fixed is not trapped by a section. */
+.fashi-tryon-float {
+  position: fixed;
+  z-index: 50;
+  bottom: var(--fashi-y, 16px);
+  right: var(--fashi-x, 16px);
+}
+.fashi-tryon-float[data-fashi-corner="top-left"] {
+  top: var(--fashi-y, 16px);
+  left: var(--fashi-x, 16px);
+  bottom: auto;
+  right: auto;
+}
+.fashi-tryon-float[data-fashi-corner="top-right"] {
+  top: var(--fashi-y, 16px);
+  right: var(--fashi-x, 16px);
+  bottom: auto;
+  left: auto;
+}
+.fashi-tryon-float[data-fashi-corner="bottom-left"] {
+  bottom: var(--fashi-y, 16px);
+  left: var(--fashi-x, 16px);
+  top: auto;
+  right: auto;
+}
+
+.fashi-tryon-float .fashi-tryon__btn {
+  width: auto;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}

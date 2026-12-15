@@ -1,0 +1,52 @@
+/* Verbatim copy of extensions/fashi-try-on/assets/tokens.css (shopify-fashi). Tour adaptations live in tour-adapt.css. */
+/* Tokens responsibility: the single home for the block's CSS custom properties.
+   Base defaults on .fashi-tryon (overridden inline when the merchant sets
+   colors), plus the floating variant's overrides. Scoped to the block so they
+   do not leak into the merchant's theme. No other file declares --fashi-* . */
+.fashi-tryon {
+  --fashi-bg: transparent;
+  --fashi-fg: inherit;
+  --fashi-border: currentColor;
+  --fashi-radius: 6px;
+  --fashi-border-width: 1px;
+  --fashi-shadow: none;
+}
+
+.fashi-tryon-float,
+.fashi-tryon-onimage {
+  --fashi-bg: rgba(255, 255, 255, 0.72);
+  --fashi-fg: #111;
+  --fashi-border: rgba(255, 255, 255, 0.7);
+}
+
+/* Preview panel tokens. */
+.fashi-panel {
+  --fashi-panel-bg: #ffffff;
+  --fashi-panel-fg: #111111;
+  --fashi-panel-muted: #6d6d6d;
+  --fashi-panel-faint: #9a9a9a;
+  --fashi-panel-line: #e7e7e7;
+  --fashi-panel-soft: #faf9fc;
+  --fashi-panel-field: #d8d8d8;
+  --fashi-panel-hover: #f5f5f4;
+  --fashi-panel-radius: 18px;
+  --fashi-panel-accent: #7c3aed;
+  --fashi-panel-accent-fg: #ffffff;
+  --fashi-panel-shadow: 0 24px 70px rgba(0, 0, 0, 0.26), 0 2px 8px rgba(0, 0, 0, 0.08);
+  /* Review step (ported from the Fashi widget flow design): warm stage behind
+     the shopper photo, and the neutral product-thumbnail background. */
+  --fashi-panel-photo-bg: #c8bfb2;
+  --fashi-panel-min-height: 500px;
+  --fashi-panel-available-height: calc(100dvh - 42px);
+  --fashi-panel-thumb-bg: #f6f6f6;
+}
+
+.fashi-panel-overlay {
+  --fashi-panel-scrim: rgba(20, 20, 20, 0.28);
+}
+
+@media (max-width: 600px) {
+  .fashi-panel {
+    --fashi-panel-available-height: 90dvh;
+  }
+}
