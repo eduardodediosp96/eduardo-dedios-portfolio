@@ -4,21 +4,15 @@ import { ToastContainer } from 'react-toastify';
 import { ThemeProvider } from '@emotion/react';
 
 // @Components
+import { currentChapter } from '../Home/chapters';
 import Home from '../Home/Home';
-import Navbar from './Navbar/Navbar';
+import Sidebar from './Sidebar/Sidebar';
 
 // @Constants
 import { routes } from '@constants/routes';
 
 // @Styles
-import {
-  PortfolioOutletContainer,
-  PortfolioBody,
-  MainContainer,
-  PortfolioHomeContainer,
-  MainLayout,
-  SplashContainer,
-} from '../Layout/Layout.styles';
+import { AppShell, MainArea, SplashContainer } from './Layout.styles';
 import 'react-toastify/dist/ReactToastify.css';
 
 // @Theme
@@ -32,6 +26,7 @@ const Layout = () => {
   const locationOrder =
     routes.find((route) => route.href === location.pathname)?.order || 0;
   const theme = getTheme(locationOrder, colorMode);
+  const chapter = currentChapter(location.search);
   const isHome = location.pathname === '/';
 
   useEffect(() => {
@@ -54,25 +49,20 @@ const Layout = () => {
       <SplashContainer showSplash={showSplash}>
         <SVGIcon icon={ProgrammingIcon} />
       </SplashContainer>
-      <MainLayout showSplash={showSplash}>
+      <AppShell
+        data-appshell
+        data-home={isHome}
+        data-shopify={isHome && chapter === 'shopify'}
+        showSplash={showSplash}
+      >
         <ToastContainer />
-        <MainContainer>
-          <Navbar
-            colorMode={colorMode}
-            handleUpdateColorMode={handleUpdateColorMode}
-          />
-          <PortfolioBody>
-            <PortfolioHomeContainer isHome={isHome}>
-              <Home isHome={isHome} />
-            </PortfolioHomeContainer>
-            {!isHome && (
-              <PortfolioOutletContainer>
-                {location.pathname !== '/' && <Outlet />}
-              </PortfolioOutletContainer>
-            )}
-          </PortfolioBody>
-        </MainContainer>
-      </MainLayout>
+        <Sidebar
+          chapter={isHome ? chapter : undefined}
+          colorMode={colorMode}
+          handleUpdateColorMode={handleUpdateColorMode}
+        />
+        <MainArea>{isHome ? <Home chapter={chapter} /> : <Outlet />}</MainArea>
+      </AppShell>
     </ThemeProvider>
   );
 };

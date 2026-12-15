@@ -4,114 +4,98 @@ import styled from '@emotion/styled';
 // @Theme
 import { Breakpoint } from '@theme/Theme.types';
 
+// Night-blue shell + the title's gold/amber accents, matching the 3D
+// showcase and the Projects bento. The whole portfolio now lives on this
+// full-bleed dark surface, so there is no mountain background and no
+// max-width container any more.
+const NIGHT = '#070c16';
+
 export const PortfolioTitle = styled('span')`
   color: ${(props) => props.theme.palette.primary};
   font-size: 34px;
   font-weight: 700;
 `;
 
-export const MainLayout = styled('div')<{ showSplash: boolean }>`
+export const AppShell = styled('div')<{ showSplash: boolean }>`
   visibility: ${({ showSplash }) => (showSplash ? 'hidden' : 'visible')};
   display: flex;
-  justify-content: center;
-  position: relative;
   height: 100vh;
+  height: 100dvh;
+  --accent: #ffa600;
+  --night: #070c16;
+  &[data-home='true'] main {
+    padding: 0;
+    overflow: hidden;
+    min-height: 0;
+  }
+  &[data-shopify='true'] {
+    --accent: #95bf47;
+    --night: #041911;
+    aside {
+      background: linear-gradient(#09251b, var(--night));
+    }
+    select {
+      background: var(--night);
+    }
+  }
+
+  /* Leaving for a guided tour: the rail slides out first, then the surface
+     recedes, so the hard route swap to /tour/<id> reads as the page turning
+     over rather than snapping shut. ProjectItem flips this, then navigates
+     once the rail has gone (and skips it under reduced motion). */
+  &[data-leaving='true'] aside {
+    animation: none;
+    transform: translateX(-108%);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 0.85s cubic-bezier(0.6, 0.02, 0.2, 1),
+      opacity 0.6s ease;
+  }
+  &[data-leaving='true'] main {
+    opacity: 0;
+    transition: opacity 0.7s ease 0.15s;
+  }
+
   width: 100vw;
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  background: #05080f;
 
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image: ${({ theme }) => theme.palette.background};
-    background-color: ${({ theme }) => theme.palette.backgroundColor};
-    background-size: cover;
-    z-index: 0;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: ${({ theme }) =>
-      theme.colorMode === 'dark'
-        ? 'rgba(0, 0, 0, 0.4)'
-        : 'rgba(255, 255, 255, 0.1)'};
-    z-index: 0;
-  }
-
-  > * {
-    position: relative;
-    z-index: 1;
+  ${(props) => props.theme.breakpoints.down(Breakpoint.tablet)} {
+    flex-direction: column;
   }
 `;
 
-export const MainContainer = styled('div')`
-  max-width: 1440px;
-  width: 100%;
-  height: 100%;
+export const MainArea = styled('main')`
   position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 0 ${(props) => props.theme.spacing(2)};
-
-  ${(props) =>
-    props.theme.breakpoints.between(Breakpoint.tablet, Breakpoint.laptopS)} {
-    padding: ${(props) => `0 ${props.theme.spacing(4)}`};
-  }
-
-  ${(props) =>
-    props.theme.breakpoints.between(Breakpoint.mobileL, Breakpoint.tablet)} {
-    padding: ${(props) => `0 ${props.theme.spacing(4)}`};
-  }
-
-  ${(props) => props.theme.breakpoints.down(Breakpoint.tablet)} {
-    max-width: 600px;
-  }
-`;
-
-export const PortfolioBody = styled('div')`
-  display: flex;
-  gap: ${(props) => props.theme.spacing(5)};
-  height: ${(props) =>
-    `calc(100% - ${props.theme.sizing.navbar} - ${props.theme.sizing.footer})`};
-
-  ${(props) => props.theme.breakpoints.down(Breakpoint.mobileL)} {
-    height: ${(props) =>
-      `calc(100% - ${props.theme.sizing.navbarMobile} - ${props.theme.sizing.footerMobile})`};
-  }
-`;
-
-export const PortfolioOutletContainer = styled('div')`
-  display: flex;
-  text-align: left;
+  flex: 1;
+  min-width: 0;
   height: 100%;
-  width: 65%;
-  padding: ${(props) => `${props.theme.spacing(2)} 0`};
-  transition: all 0.5s cubic-bezier(0, 0.9, 0.18, 0.96);
+  overflow-y: auto;
+  padding: ${({ theme }) => `${theme.spacing(4)} ${theme.spacing(5)}`};
+  /* Live section accent — brand gold by default; Home swaps this to Shopify
+     green while the Shopify chapter is in view (see Home.tsx). */
 
-  ${(props) => props.theme.breakpoints.down(Breakpoint.tablet)} {
-    width: 100%;
+  /* Dark-tech restraint: a single luminous accent, used once, not gradient
+     soup. Everything else stays quiet so the oversized type leads. It follows
+     the accent, so the whole surface warms with the active chapter. */
+  background:
+    radial-gradient(
+      1200px 680px at 82% -10%,
+      color-mix(in srgb, var(--accent) 14%, transparent),
+      transparent 62%
+    ),
+    ${NIGHT};
+  transition: background 0.55s ease;
+
+  ${(props) => props.theme.breakpoints.down(Breakpoint.laptopS)} {
+    padding: ${({ theme }) => `${theme.spacing(3)} ${theme.spacing(3)}`};
   }
-`;
 
-export const PortfolioHomeContainer = styled.div<{ isHome: boolean }>`
-  width: ${({ isHome }) => (isHome ? '70%' : '35%')};
-  margin: ${({ isHome }) => (isHome ? 'auto' : '0 auto')};
-  padding: ${(props) => `${props.theme.spacing(2)} 0`};
-  text-align: ${(props) => (props.isHome ? 'center' : 'flex-start')};
-  transition: all 0.5s cubic-bezier(0, 0.9, 0.18, 0.96);
-
-  ${(props) => props.theme.breakpoints.down(Breakpoint.tablet)} {
-    display: ${(props) => (props.isHome ? 'flex' : 'none')};
-    width: 100%;
+  ${(props) => props.theme.breakpoints.down(Breakpoint.tabletS)} {
+    padding: ${({ theme }) => `${theme.spacing(2)} ${theme.spacing(2)}`};
   }
 `;
 
@@ -146,6 +130,24 @@ export const SplashContainer = styled.div<{ showSplash: boolean }>`
           ${fadeOutAnimation} 0.5s ease-in
         `};
   height: 100vh;
+  height: 100dvh;
+  --accent: #ffa600;
+  --night: #070c16;
+  &[data-home='true'] main {
+    padding: 0;
+    overflow: hidden;
+    min-height: 0;
+  }
+  &[data-shopify='true'] {
+    --accent: #95bf47;
+    --night: #041911;
+    aside {
+      background: linear-gradient(#09251b, var(--night));
+    }
+    select {
+      background: var(--night);
+    }
+  }
   width: 100vw;
   background-color: ${({ theme }) => theme.palette.backgroundColor};
   display: ${({ showSplash }) => (showSplash ? 'flex' : 'none')};
