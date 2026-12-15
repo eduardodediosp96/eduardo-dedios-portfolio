@@ -1,96 +1,135 @@
+import { keyframes } from '@emotion/react';
 import styled from '@emotion/styled';
 
 // @Theme
 import { Breakpoint } from '@theme/Theme.types';
 
-export const AboutMeContainer = styled('div')`
-  padding: ${({ theme }) => theme.spacing(1.5) + ' ' + 0};
-  height: 100%;
-  overflow-y: scroll;
-  display: grid;
-  gap: ${(props) => props.theme.spacing(2)};
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto;
-  grid-template-areas:
-    'image1 text1'
-    'image1 image2'
-    'text2 image2'
-    'image3 text3'
-    'text4 text4';
+const GOLD = '#ffa600';
+const INK = '#eef2fb';
+const CELL = '#0c1324';
 
-  > div {
-    transition: transform 1s ease;
-    :nth-of-type(1) {
-      grid-area: image1;
+const riseIn = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+`;
+
+export const AboutGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: ${(props) => props.theme.spacing(2)};
+  padding: ${({ theme }) => `${theme.spacing(1)} 0`};
+  grid-template-areas:
+    'photo1 card1'
+    'photo1 photo2'
+    'card2 photo2'
+    'photo3 card3'
+    'card4 card4';
+
+  @media (prefers-reduced-motion: no-preference) {
+    & > * {
+      animation: ${riseIn} 0.5s ease-out backwards;
     }
-    :nth-of-type(2) {
-      grid-area: text1;
+    & > *:nth-of-type(1) {
+      animation-delay: 0.08s;
     }
-    :nth-of-type(3) {
-      grid-area: image2;
+    & > *:nth-of-type(2) {
+      animation-delay: 0.14s;
     }
-    :nth-of-type(4) {
-      grid-area: text2;
+    & > *:nth-of-type(3) {
+      animation-delay: 0.2s;
     }
-    :nth-of-type(5) {
-      grid-area: image3;
+    & > *:nth-of-type(4) {
+      animation-delay: 0.26s;
     }
-    :nth-of-type(6) {
-      grid-area: text3;
+    & > *:nth-of-type(5) {
+      animation-delay: 0.32s;
     }
-    :nth-of-type(7) {
-      grid-area: text4;
+    & > *:nth-of-type(6) {
+      animation-delay: 0.38s;
+    }
+    & > *:nth-of-type(7) {
+      animation-delay: 0.44s;
     }
   }
 
   ${(props) => props.theme.breakpoints.down(Breakpoint.laptopS)} {
     grid-template-areas:
-      'image1 text1'
-      'text2 image2'
-      'image3 text3'
-      'text4 text4';
+      'photo1 card1'
+      'card2 photo2'
+      'photo3 card3'
+      'card4 card4';
   }
 
   ${(props) => props.theme.breakpoints.down(Breakpoint.tabletS)} {
-    gap: ${(props) => props.theme.spacing(1)};
+    grid-template-columns: 1fr;
+    gap: ${(props) => props.theme.spacing(1.5)};
+    grid-template-areas:
+      'photo1'
+      'card1'
+      'photo2'
+      'card2'
+      'photo3'
+      'card3'
+      'card4';
   }
 `;
 
-export const AboutMeImg = styled.div<{ src: string }>`
-  background-image: ${(props) => `url(${props.src})`};
+export const PhotoCell = styled.div<{ src: string; area: string }>`
+  grid-area: ${({ area }) => area};
+  min-height: 220px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background-image: ${({ src }) => `url(${src})`};
   background-position: center;
   background-size: cover;
-  height: 100%;
-  min-height: 350px;
-  width: 100%;
 
-  ${(props) => props.theme.breakpoints.down(Breakpoint.laptopS)} {
-    min-height: 285px;
-  }
-  ${(props) => props.theme.breakpoints.down(Breakpoint.mobileL)} {
-    min-height: 220px;
+  ${(props) => props.theme.breakpoints.down(Breakpoint.tabletS)} {
+    min-height: 200px;
   }
 `;
 
-export const AboutMeTitleContainer = styled('div')`
-  svg {
-    padding: 0;
-    width: 24px;
-    height: 24px;
-  }
+export const InfoCell = styled.div<{ area: string }>`
+  grid-area: ${({ area }) => area};
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: ${CELL};
+  padding: ${(props) => props.theme.spacing(2.75)};
 
-  > span {
-    position: relative;
-    &::before {
-      content: '';
-      position: absolute;
-      width: 0;
-      height: 4px; /* Initial border thickness */
-      bottom: -0.5rem;
-      background-color: ${(props) => props.theme.palette.accent};
-      width: 100%;
-    }
+  ${(props) => props.theme.breakpoints.down(Breakpoint.tabletS)} {
+    padding: ${(props) => props.theme.spacing(2)};
   }
+`;
+
+export const CellIcon = styled.div`
+  font-size: 22px;
+  color: ${GOLD};
+  margin-bottom: ${(props) => props.theme.spacing(1.5)};
+`;
+
+export const CellHeading = styled.h3`
+  margin: 0 0 ${(props) => props.theme.spacing(1.25)};
+  font-size: 18px;
+  font-weight: 700;
+  color: ${INK};
+`;
+
+export const CellText = styled.p`
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #9aa6c0;
+`;
+
+export const CellList = styled.div`
+  font-size: 13px;
+  line-height: 1.9;
+  color: #c7cee0;
 `;
